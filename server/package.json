@@ -1,0 +1,36 @@
+{
+  "name": "server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "db": "node scripts/database.js",
+    "seed": "node scripts/seed.js",
+    "teacher:setup": "node scripts/setupTeacher.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "cookie": "^0.7.2",
+    "cors": "^2.8.5",
+    "csv-parse": "^7.0.3",
+    "dayjs": "^1.11.13",
+    "dotenv": "^17.2.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.1.0",
+    "jose": "^6.3.0",
+    "mongoose": "^8.19.0",
+    "morgan": "^1.10.1",
+    "multer": "^2.0.2",
+    "pdfkit": "^0.17.2",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.3.0",
+    "nodemon": "^3.1.10",
+    "supertest": "^7.1.4",
+    "vitest": "^5.1.2"
+  }
+}
