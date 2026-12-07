@@ -3,6 +3,7 @@
 A local MERN workspace for college teachers. Import or reuse a student roster, turn a weekly timetable into dated class sessions, take attendance, and see who is below the 85% requirement. The same attendance records feed the register, analytics, and CSV, Excel, and PDF reports.
 
 - [Installation and first sign-in](#installation-and-first-sign-in)
+- [Workspace navigation](#workspace-navigation)
 - [Demo and presentation pitch](#demo-and-presentation-pitch)
 - [Architecture and request flow](#architecture-and-request-flow)
 - [How the modules work together](#how-the-modules-work-together)
@@ -36,39 +37,49 @@ The second command should print `true`. Compose runs MongoDB 7.0 as a single-nod
 
 To run without Docker, use `npm run db` in a separate terminal and wait for `MongoDB ready`. The launcher may download MongoDB the first time and stores its files in `server/.data/mongodb`. Choose one launcher because both use port `27017`. Run the seed command again if you switch to a fresh database. [Local database launcher](server/scripts/database.js)
 
-**3. Create your teacher login once**
-
-```powershell
-npm run teacher:setup
-```
-
-The default email is `teacher@attendance.local`. Save the generated password printed in your terminal. The setup script writes the password hash and JWT secret to the ignored `server/.env` file. To choose the email on first setup, use `npm run teacher:setup -- teacher@example.com`. If you need custom environment settings, prepare `.env` from the examples before running setup. [Teacher setup script](server/scripts/setupTeacher.js)
-
-**4. Load the demo and start the app**
+**3. Load the demo and start the app**
 
 ```powershell
 npm run seed
 npm run dev
 ```
 
-Seeding is optional for a blank workspace. The dev command starts Express on port `5000` and Vite on port `5173`. Keep that terminal open. Sign in using the credentials from step 3. [Teacher sign-in](http://127.0.0.1:5173/login) · [API health](http://127.0.0.1:5000/api/v1/health)
+Seeding is optional for a blank workspace. The dev command starts Express on port `5000` and Vite on port `5173`. Keep that terminal open. [API health](http://127.0.0.1:5000/api/v1/health)
+
+**4. Create an account and sign in**
+
+Enter an email and a password of at least 12 characters on the sign-up page. After registration, sign in with that password. Teacher accounts use the same attendance workspace. Existing logins created with `npm run teacher:setup` still work. [Teacher sign-up](http://127.0.0.1:5173/signup) · [Teacher sign-in](http://127.0.0.1:5173/login)
 
 Press **Ctrl+C** in the dev terminal to stop the frontend and API. Use `docker compose stop mongo` to stop the database container and keep its volume.
+
+## Workspace navigation
+
+| Where               | What you can do                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Attendance** logo | Return to the dashboard for today’s schedule and items that need attention.                                                      |
+| **Today**           | Choose a date, open a started session, and mark or edit attendance for the whole class.                                          |
+| **My classes**      | Select a class to open its attendance register. The class navigation also links to **Overview**, **Schedule**, and **Students**. |
+| **Reports**         | Filter and export attendance data as CSV, Excel, or PDF.                                                                         |
+| **More**            | Open Calendar, Students, Student rosters, or workspace-wide Analytics.                                                           |
+| **Account**         | Open Settings, including the theme preference, or sign out.                                                                      |
+
+The class register shows students in rows and dated sessions in columns. **P** means present and **A** means absent. Select **Edit** next to a student, choose the session by date and time, then save the changed mark. The register starts with completed sessions. Use **Show all sessions** to include scheduled and cancelled sessions. A dash marks an unrecorded or ineligible entry, and **×** marks a cancelled session.
+
+Open **Overview** for the class attendance trend, distribution, and count of students below **85%**. Expand **Attendance shortages** to see the affected students and their recovery projections.
 
 ## Demo and presentation pitch
 
 > A teacher can import a class roster, generate a semester timetable, and mark an entire session in one workflow. The system uses the same saved marks to build a date-wise register, flag students below 85%, and export reports. React handles the teacher’s workflow, Express validates and processes requests, and MongoDB transactions keep attendance marks and session status in sync.
 
-For a live walkthrough, run `npm run seed` before presenting. The seed script creates **Natural Language Processing** (`DEMO-NLP`) with **60 fictional students**, **40 sessions**, and sample attendance for **four past sessions**. Rerunning the command reuses the demo class and preserves recorded attendance. Another person can run the same command on their own database. [Seed script](server/scripts/seed.js) · [Demo CSV](samples/demo-students.csv)
+Run `npm run seed` before presenting. The seed script creates **Natural Language Processing** (`DEMO-NLP`) with **60 fictional students** and **40 sessions**. It records sample attendance for up to four elapsed sessions. Rerunning it reuses the class and preserves recorded attendance. [Seed script](server/scripts/seed.js) · [Demo CSV](samples/demo-students.csv)
 
-| Show                                                               | What to explain                                                                                                                                 |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sign in → Dashboard**                                            | The workspace requires a teacher session and shows the schedule, pending attendance, and shortages.                                             |
-| **My classes → Natural Language Processing → Attendance register** | Each column is a dated session. The same student can have two separate marks for two periods on one day.                                        |
-| **Daily attendance → a started, unmarked session**                 | Select the relevant date if needed. Mark everyone present, change individual exceptions, and save. Reopen the register to show the saved marks. |
-| **Students → Attendance → Below 85% only**                         | The red flag uses the student’s recorded attendance across classes. The filter applies before pagination.                                       |
-| **Analytics → Reports**                                            | Show the sessions needed to recover to 85% and download a report for the same underlying records.                                               |
-| **Create class → Student roster**                                  | Download and upload the 20-student demo roster. Recognized columns and valid rows load automatically and enable **Continue**.                   |
+1. **Sign in.** Briefly show the dashboard and where a teacher sees pending attendance.
+2. **Open My classes → Natural Language Processing.** Point out the student rows, dated session columns, and **P** and **A** marks.
+3. **Correct one mark.** Click **Edit** beside a student, choose a completed session, and save. Show the updated cell and the green **Attendance saved** confirmation. To demonstrate a full class submission, open a started, unmarked session from **Today**.
+4. **Open Overview.** Show the attendance trend, the below-85% count, and one student's recovery projection.
+5. **Open Reports.** Export a report for the same class.
+
+To demonstrate class setup, finish with **My classes → Create class → Student roster → Download demo roster**. The 20-student sample uses fictional USNs. Upload it, review the students, and preview the schedule.
 
 ## Architecture and request flow
 
@@ -115,10 +126,10 @@ sequenceDiagram
 
 ### Teacher login and session protection
 
-1. The [login page](client/src/pages/Login.jsx) calls `POST /api/v1/auth/login`. The router rate-limits attempts and validates the submitted credentials. The server compares the password against its scrypt hash. [Auth routes](server/src/routes/authRoutes.js) · [Password hashing](server/src/utils/password.js)
-2. The server signs an eight-hour HS256 JWT with the configured secret, stores its session ID and expiration in MongoDB, and sets an `HttpOnly`, `SameSite=Strict` cookie. Production mode adds the `Secure` cookie flag for HTTPS.
+1. Sign-up calls `POST /api/v1/auth/signup` and stores a scrypt password hash in MongoDB. Sign-in calls `POST /api/v1/auth/login` to verify the account's credentials. Both endpoints rate-limit attempts. [Sign-up page](client/src/pages/Signup.jsx) · [Auth routes](server/src/routes/authRoutes.js) · [Password hashing](server/src/utils/password.js)
+2. The server signs an eight-hour HS256 JWT, stores its session ID and expiration in MongoDB, and sets an `HttpOnly`, `SameSite=Strict` cookie. Production mode adds the `Secure` cookie flag for HTTPS.
 3. On refresh, React calls `GET /api/v1/auth/session`. Protected requests verify the JWT signature, issuer, audience, subject, expiration, and live session record. The public health endpoint reports MongoDB connectivity.
-4. Sign-out clears the cookie, deletes its session record, and clears cached workspace data in React. The workspace is designed for one configured teacher on loopback. [Teacher middleware](server/src/middleware/teacherAuth.js) · [Client session handling](client/src/services/teacherSession.js)
+4. Sign-out clears the cookie, deletes its session record, and clears cached workspace data in React. Teacher accounts share one local attendance workspace. [Teacher middleware](server/src/middleware/teacherAuth.js) · [Client session handling](client/src/services/teacherSession.js)
 
 ### Students, rosters, and class creation
 
@@ -165,6 +176,7 @@ Common error responses include `401` for a missing or expired session, `403` for
 | Method and path under `/api/v1`                                  | Purpose                                                       |
 | ---------------------------------------------------------------- | ------------------------------------------------------------- |
 | `GET /health`                                                    | Check database readiness.                                     |
+| `POST /auth/signup`                                              | Create a teacher account.                                     |
 | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout`     | Create, check, and revoke a teacher session.                  |
 | `GET /students?attendance=below85`, `GET /rosters`               | List flagged students or reusable rosters.                    |
 | `POST /students/import/preview`, `POST /students/import/confirm` | Parse, validate, and confirm a CSV import.                    |
@@ -174,15 +186,16 @@ Common error responses include `401` for a missing or expired session, `403` for
 | `GET /calendar`, `POST /holidays/impact-preview`                 | Inspect academic events and preview their impact on sessions. |
 | `GET /reports/class/:classId?format=xlsx`                        | Download a filtered class report.                             |
 
-| Variable                                               | Purpose                                                                                                                                                        |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HOST`, `PORT`                                         | Express listener. Defaults are `127.0.0.1` and `5000`.                                                                                                         |
-| `MONGODB_URI`                                          | MongoDB replica-set connection string. Defaults to `mongodb://127.0.0.1:27017/attendance_management?replicaSet=rs0`.                                           |
-| `CLIENT_URL`                                           | Comma-separated browser origins. Defaults allow `127.0.0.1` and `localhost` on ports `5173` and `4173`.                                                        |
-| `APP_TIMEZONE`                                         | Server academic timezone. Default is `Asia/Kolkata`, which the client uses for academic date displays.                                                         |
-| `TEACHER_EMAIL`, `TEACHER_PASSWORD_HASH`, `JWT_SECRET` | Generated by teacher setup and used by the API for authentication.                                                                                             |
-| `NODE_ENV`                                             | Controls production behavior such as the `Secure` cookie flag. The local setup uses development mode.                                                          |
-| `VITE_API_URL`                                         | Optional client-side API base override. If the API uses a different port, update this or the Vite proxy target and allow the browser’s origin in `CLIENT_URL`. |
+| Variable                                 | Purpose                                                                                                                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HOST`, `PORT`                           | Express listener. Defaults are `127.0.0.1` and `5000`.                                                                                                         |
+| `MONGODB_URI`                            | MongoDB replica-set connection string. Defaults to `mongodb://127.0.0.1:27017/attendance_management?replicaSet=rs0`.                                           |
+| `CLIENT_URL`                             | Comma-separated browser origins. Defaults allow `127.0.0.1` and `localhost` on ports `5173` and `4173`.                                                        |
+| `APP_TIMEZONE`                           | Server academic timezone. Default is `Asia/Kolkata`, which the client uses for academic date displays.                                                         |
+| `TEACHER_EMAIL`, `TEACHER_PASSWORD_HASH` | Optional credentials for a setup-script login.                                                                                                                 |
+| `JWT_SECRET`                             | Session signing secret of at least 32 bytes. Required in production. Without it, development sessions expire on server restart.                                |
+| `NODE_ENV`                               | Controls production behavior such as the `Secure` cookie flag. The local setup uses development mode.                                                          |
+| `VITE_API_URL`                           | Optional client-side API base override. If the API uses a different port, update this or the Vite proxy target and allow the browser’s origin in `CLIENT_URL`. |
 
 Use the [server environment example](server/.env.example) and [client environment example](client/.env.example) as templates. Restart the affected process after changing its environment. Keep credential values in your local `.env`.
 
@@ -190,7 +203,7 @@ Use the [server environment example](server/.env.example) and [client environmen
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                                     | Start the Vite and Express dev servers together.                                                                                         |
 | `npm run dev -w server` / `npm run dev -w client` | Run one dev workspace separately.                                                                                                        |
-| `npm run teacher:setup` / `npm run seed`          | Create the teacher credentials or populate the reusable demo.                                                                            |
+| `npm run seed`                                    | Populate the reusable demo.                                                                                                              |
 | `npm test`                                        | Run frontend component tests and server unit and integration tests. The server integration suite starts an isolated MongoDB replica set. |
 | `npm run lint`                                    | Run ESLint on the project.                                                                                                               |
 | `npm run build`                                   | Generate the frontend bundle in `client/dist`.                                                                                           |
@@ -200,13 +213,12 @@ Start with the [React routes](client/src/App.jsx), [Express app](server/src/app.
 
 ## Troubleshooting
 
-| Symptom                                       | What to check                                                                                                                                                                                                                                                                           |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ECONNREFUSED 127.0.0.1:27017`                | Start Docker Desktop and run the MongoDB commands in step 2, or use `npm run db`. Verify that the replica set has a writable primary, then restart the API.                                                                                                                             |
-| `Teacher authentication is not configured`    | Run `npm run teacher:setup` in the project root and restart the API. For a partial setup, check the three authentication values described above.                                                                                                                                        |
-| `Email or password is incorrect`              | Use the email and generated password from your original setup output. To generate new credentials, clear the three authentication entries from `server/.env` and any shell overrides, rerun setup, then restart the API. This rotates the JWT secret and invalidates previous sign-ins. |
-| Login or API writes fail after changing ports | Use the frontend URL shown by Vite, check the API URL and proxy target, and include the frontend origin in `CLIENT_URL`. Restart after editing `.env`.                                                                                                                                  |
-| `npm.ps1` cannot be loaded in PowerShell      | Use `npm.cmd` for npm commands.                                                                                                                                                                                                                                                         |
-| Demo class missing                            | Start MongoDB and run `npm run seed` against the same `MONGODB_URI` the API uses. Open **My classes** after signing in.                                                                                                                                                                 |
-| CSV is awaiting review                        | Map both **Unique identifier** and **Student name**, then preview and resolve invalid rows. Use `samples/demo-students.csv` to try automatic mapping.                                                                                                                                   |
-| No attendance appears for today               | Pick a date with a completed session in the class register, or select a started session in **Daily attendance** to enter marks.                                                                                                                                                         |
+| Symptom                                       | What to check                                                                                                                                                                       |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ECONNREFUSED 127.0.0.1:27017`                | Start Docker Desktop and run the MongoDB commands in step 2, or use `npm run db`. Verify that the replica set has a writable primary, then restart the API.                         |
+| `Email or password is incorrect`              | Use the password chosen at sign-up or the generated password from your original setup output.                                                                                       |
+| Login or API writes fail after changing ports | Use the frontend URL shown by Vite, check the API URL and proxy target, and include the frontend origin in `CLIENT_URL`. Restart after editing `.env`.                              |
+| `npm.ps1` cannot be loaded in PowerShell      | Use `npm.cmd` for npm commands.                                                                                                                                                     |
+| Demo class missing                            | Start MongoDB and run `npm run seed` against the same `MONGODB_URI` the API uses. Open **My classes** after signing in.                                                             |
+| CSV is awaiting review                        | Map **Unique identifier** and **Student name**, click **Preview CSV**, and choose **Use previewed students**. If you already have the correct rows, choose **Keep current roster**. |
+| No attendance appears for today               | Use the class register to see completed sessions or open **Today** and select a started session to enter marks.                                                                     |

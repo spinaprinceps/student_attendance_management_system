@@ -5,7 +5,7 @@ Use the local API base `http://127.0.0.1:5000/api/v1`. JSON responses contain `s
 | Resource        | Requests                                                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Health          | `GET /health`                                                                                                                               |
-| Teacher session | `POST /auth/login`, `GET /auth/session`, `POST /auth/logout`                                                                                |
+| Teacher account | `POST /auth/signup`, `POST /auth/login`, `GET /auth/session`, `POST /auth/logout`                                                           |
 | Dashboard       | `GET /dashboard/summary`, `/dashboard/today`, `/dashboard/pending`                                                                          |
 | Classes         | `GET/POST /classes`, `GET/PATCH /classes/:classId`, `PATCH /classes/:classId/archive` and `/restore`                                        |
 | Class views     | `GET /classes/:classId/students`, `/sessions`, `/register`, `/attendance/summary`, `/attendance/shortage`                                   |
@@ -22,7 +22,7 @@ Use the local API base `http://127.0.0.1:5000/api/v1`. JSON responses contain `s
 
 ## Request examples
 
-Send `email` and `password` to `POST /auth/login`. The response sets an HttpOnly JWT cookie and returns the teacher's email. Protected requests require the cookie. `GET /auth/session` returns the signed-in teacher, and `POST /auth/logout` revokes the session and returns 204.
+Send `email` and a `password` of at least 12 characters to `POST /auth/signup`. The API returns 201 with the account email. Then send the credentials to `POST /auth/login` to receive an HttpOnly JWT cookie. Protected requests require the cookie. `GET /auth/session` returns the signed-in teacher, and `POST /auth/logout` revokes the session and returns 204.
 
 Schedule preview accepts a body such as:
 

@@ -180,7 +180,10 @@ export function AttendanceForm({ data, onSaved }) {
           </p>
         )}
         {notice && (
-          <p role="status" className="my-3">
+          <p
+            role="status"
+            className="my-3 text-emerald-700 dark:text-emerald-400"
+          >
             {notice}
           </p>
         )}

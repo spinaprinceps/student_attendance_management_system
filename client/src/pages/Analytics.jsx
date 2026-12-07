@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -13,6 +10,7 @@ import {
 } from "recharts";
 import { getData } from "../services/api";
 import { ErrorState, Loading } from "../components/ui/Feedback";
+import { AttendanceTrend } from "../components/ui/AttendanceTrend";
 
 const percentage = (value) => (value === null ? "N/A" : value.toFixed(2) + "%");
 
@@ -82,7 +80,6 @@ function StudentCharts({ students }) {
 
 export default function Analytics() {
   const [filters, setFilters] = useState({});
-  const [mode, setMode] = useState("daily");
   const classes = useQuery({
     queryKey: ["classes"],
     queryFn: () => getData("/classes"),
@@ -194,39 +191,10 @@ export default function Analytics() {
             </div>
           </section>
           <div className="grid gap-4 xl:grid-cols-2">
-            <section className="panel">
-              <div className="flex justify-between gap-2">
-                <h2>Attendance trend</h2>
-                <select
-                  aria-label="Trend interval"
-                  value={mode}
-                  onChange={(event) => setMode(event.target.value)}
-                >
-                  <option value="daily">Daily</option>
-                  <option value="monthly">Monthly</option>
-                </select>
-              </div>
-              {query.data[mode].length ? (
-                <ResponsiveContainer width="100%" height={240}>
-                  <LineChart data={query.data[mode]}>
-                    <CartesianGrid strokeDasharray="4 4" />
-                    <XAxis dataKey="label" />
-                    <YAxis domain={[0, 100]} unit="%" />
-                    <Tooltip formatter={(value) => percentage(value)} />
-                    <Line
-                      dataKey="percentage"
-                      name="Attendance"
-                      stroke="#6366f1"
-                      strokeWidth={2}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              ) : (
-                <p className="muted mt-4">
-                  No completed attendance in this period.
-                </p>
-              )}
-            </section>
+            <AttendanceTrend
+              daily={query.data.daily}
+              monthly={query.data.monthly}
+            />
             <section className="panel">
               <h2>Overall attendance by class</h2>
               {query.data.classStats.some(

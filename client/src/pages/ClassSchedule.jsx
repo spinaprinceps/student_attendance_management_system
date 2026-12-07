@@ -124,7 +124,7 @@ export default function ClassSchedule() {
     <>
       <header className="page-heading">
         <div>
-          <Link className="muted" to={"/classes/" + id}>
+          <Link className="muted" to={`/classes/${id}/overview`}>
             ← Class overview
           </Link>
           <h1>Class schedule</h1>

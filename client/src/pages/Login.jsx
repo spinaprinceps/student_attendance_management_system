@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { GraduationCap } from "lucide-react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import { AuthLayout } from "../components/layout/AuthLayout";
 import { ErrorState, Loading } from "../components/ui/Feedback";
 import { errorMessage, writeData } from "../services/api";
 import {
@@ -66,56 +66,56 @@ export default function Login() {
     return <Navigate to={location.state?.from || "/"} replace />;
 
   return (
-    <main className="grid min-h-screen place-items-center bg-indigo-50/60">
-      <section
-        aria-labelledby="login-title"
-        className="panel w-full max-w-sm shadow-sm sm:p-8"
-      >
-        <div className="mb-6 flex items-center gap-3">
-          <span className="brand-icon" aria-hidden="true">
-            <GraduationCap size={24} />
-          </span>
-          <div>
-            <h1 id="login-title" className="text-2xl">
-              Teacher sign-in
-            </h1>
-            <p className="muted">Attendance workspace</p>
-          </div>
-        </div>
-        <form className="space-y-4" onSubmit={signIn}>
-          <label className="field">
-            Email
-            <input
-              name="email"
-              type="email"
-              autoComplete="username"
-              maxLength={254}
-              required
-            />
-          </label>
-          <label className="field">
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              maxLength={256}
-              required
-            />
-          </label>
-          {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {errorMessage(error)}
-            </p>
-          )}
-          <button
-            className="button w-full"
-            disabled={pending || session.isPending}
-          >
-            {pending ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </section>
-    </main>
+    <AuthLayout title="Teacher sign-in">
+      {location.state?.registeredEmail && (
+        <p role="status" className="mb-4 text-sm text-emerald-700">
+          Account created. Sign in with your new password.
+        </p>
+      )}
+      <form className="space-y-4" onSubmit={signIn}>
+        <label className="field">
+          Email
+          <input
+            name="email"
+            type="email"
+            autoComplete="username"
+            defaultValue={location.state?.registeredEmail}
+            maxLength={254}
+            required
+          />
+        </label>
+        <label className="field">
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            maxLength={256}
+            required
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-red-700">
+            {errorMessage(error)}
+          </p>
+        )}
+        <button
+          className="button w-full"
+          disabled={pending || session.isPending}
+        >
+          {pending ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+      <p className="muted mt-4 text-sm">
+        New here?{" "}
+        <Link
+          className="font-medium text-indigo-700 underline"
+          to="/signup"
+          state={{ from: location.state?.from }}
+        >
+          Create an account
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

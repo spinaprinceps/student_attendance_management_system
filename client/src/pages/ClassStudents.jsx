@@ -55,7 +55,7 @@ export default function ClassStudents() {
     <>
       <header className="page-heading">
         <div>
-          <Link className="muted" to={"/classes/" + id}>
+          <Link className="muted" to={`/classes/${id}/overview`}>
             ← Class overview
           </Link>
           <h1>Class students</h1>

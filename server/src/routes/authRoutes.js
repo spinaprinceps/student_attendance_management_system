@@ -11,14 +11,28 @@ import {
   teacherCookie,
   teacherCookieOptions,
 } from "../middleware/teacherAuth.js";
-import { TeacherSession } from "../models/index.js";
+import { TeacherAccount, TeacherSession } from "../models/index.js";
 import { ApiError } from "../utils/ApiError.js";
-import { verifyPassword } from "../utils/password.js";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 
 const sessionSeconds = 8 * 60 * 60;
 const credentials = z.object({
   email: z.string().trim().min(1).max(254).toLowerCase(),
   password: z.string().min(1).max(256),
+});
+const signupCredentials = credentials.extend({
+  email: credentials.shape.email.pipe(z.email()),
+  password: credentials.shape.password.min(12),
+});
+// Missing accounts still perform the same password check as existing accounts.
+const fallbackHash = "A".repeat(22) + "." + "A".repeat(86);
+const signupLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (_req, _res, next) =>
+    next(new ApiError(429, "Too many sign-up attempts. Try again later.")),
 });
 const loginLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -36,11 +50,37 @@ authRoutes.use((_req, res, next) => {
   next();
 });
 
+authRoutes.post("/signup", signupLimit, async (req, res) => {
+  const { email, password } = signupCredentials.parse(req.body);
+  const existingTeacher = teacherAuthConfig();
+  if (email === existingTeacher.email)
+    throw new ApiError(409, "An account already exists for this email.");
+
+  try {
+    await TeacherAccount.create({
+      email,
+      passwordHash: await hashPassword(password),
+    });
+  } catch (error) {
+    if (error.code === 11000)
+      throw new ApiError(409, "An account already exists for this email.");
+    throw error;
+  }
+  res
+    .status(201)
+    .json({ success: true, message: "Account created", data: { email } });
+});
+
 authRoutes.post("/login", loginLimit, async (req, res) => {
-  const input = credentials.parse(req.body);
-  const { email, passwordHash, key } = teacherAuthConfig();
-  const validPassword = await verifyPassword(input.password, passwordHash);
-  if (!validPassword || input.email !== email)
+  const { email, password } = credentials.parse(req.body);
+  const config = teacherAuthConfig();
+  const account =
+    email === config.email ? config : await TeacherAccount.findOne({ email });
+  const validPassword = await verifyPassword(
+    password,
+    account?.passwordHash || fallbackHash,
+  );
+  if (!account || !validPassword)
     throw new ApiError(401, "Email or password is incorrect.");
 
   const sessionId = randomUUID();
@@ -53,9 +93,10 @@ authRoutes.post("/login", loginLimit, async (req, res) => {
     .setJti(sessionId)
     .setIssuedAt()
     .setExpirationTime(expiration)
-    .sign(key);
+    .sign(config.key);
   await TeacherSession.create({
     _id: sessionId,
+    email,
     expiresAt: new Date(expiration * 1000),
   });
   res.cookie(teacherCookie, token, {

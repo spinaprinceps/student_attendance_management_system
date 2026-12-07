@@ -151,8 +151,14 @@ const holidaySchema = new Schema(
 );
 holidaySchema.index({ startDate: 1, endDate: 1 });
 
+const teacherAccountSchema = new Schema({
+  email: { type: String, required: true, unique: true },
+  passwordHash: { type: String, required: true },
+});
+
 const teacherSessionSchema = new Schema({
   _id: { type: String, required: true },
+  email: String,
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
 });
 
@@ -163,6 +169,10 @@ export const Enrollment = mongoose.model("Enrollment", enrollmentSchema);
 export const Session = mongoose.model("Session", sessionSchema);
 export const Attendance = mongoose.model("Attendance", attendanceSchema);
 export const Holiday = mongoose.model("Holiday", holidaySchema);
+export const TeacherAccount = mongoose.model(
+  "TeacherAccount",
+  teacherAccountSchema,
+);
 export const TeacherSession = mongoose.model(
   "TeacherSession",
   teacherSessionSchema,

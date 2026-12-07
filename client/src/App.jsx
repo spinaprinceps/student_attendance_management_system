@@ -4,6 +4,7 @@ import {
   createRoutesFromElements,
   RouterProvider,
   Route,
+  Navigate,
 } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
 import Dashboard from "./pages/Dashboard";
@@ -21,14 +22,17 @@ import Rosters from "./pages/Rosters";
 import ClassStudents from "./pages/ClassStudents";
 import Settings from "./pages/Settings";
 import Login, { RequireTeacher } from "./pages/Login";
+import Signup from "./pages/Signup";
 
 const Analytics = lazy(() => import("./pages/Analytics"));
+const ClassOverview = lazy(() => import("./pages/ClassOverview"));
 const CreateClass = lazy(() => import("./pages/CreateClass"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
       <Route path="login" element={<Login />} />
+      <Route path="signup" element={<Signup />} />
       <Route element={<RequireTeacher />}>
         <Route element={<AppLayout />}>
           <Route index element={<Dashboard />} />
@@ -43,8 +47,18 @@ const router = createBrowserRouter(
               </Suspense>
             }
           />
-          <Route path="classes/:id" element={<ClassDetails />} />
-          <Route path="classes/:id/register" element={<AttendanceRegister />} />
+          <Route path="classes/:id" element={<ClassDetails />}>
+            <Route index element={<Navigate to="register" replace />} />
+            <Route path="register" element={<AttendanceRegister />} />
+            <Route
+              path="overview"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <ClassOverview />
+                </Suspense>
+              }
+            />
+          </Route>
           <Route path="classes/:id/schedule" element={<ClassSchedule />} />
           <Route path="classes/:id/students" element={<ClassStudents />} />
           <Route

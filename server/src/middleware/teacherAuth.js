@@ -41,18 +41,18 @@ export async function requireTeacher(req, _res, next) {
       algorithms: ["HS256"],
       issuer: jwtIssuer,
       audience: jwtAudience,
-      subject: email,
       typ: "JWT",
-      requiredClaims: ["exp", "iat", "jti"],
+      requiredClaims: ["sub", "exp", "iat", "jti"],
     }));
   } catch {
     throw new ApiError(401, "Your session expired. Sign in again.");
   }
   const session = await TeacherSession.exists({
     _id: payload.jti,
+    email: payload.sub === email ? { $in: [payload.sub, null] } : payload.sub,
     expiresAt: { $gt: new Date() },
   });
   if (!session) throw new ApiError(401, "Your session expired. Sign in again.");
-  req.teacher = { email, sessionId: payload.jti };
+  req.teacher = { email: payload.sub, sessionId: payload.jti };
   next();
 }

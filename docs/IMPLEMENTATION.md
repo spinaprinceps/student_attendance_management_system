@@ -19,4 +19,4 @@ Class creation and attendance writes use MongoDB transactions. Each session carr
 
 MongoDB is a real local replica set. Docker Compose and a development launcher using the MongoDB binary provide alternatives. The development launcher stores data on disk. Tests use isolated replica sets.
 
-The server binds to loopback and limits browser origins. Teacher sign-in verifies a scrypt password hash from the server configuration and issues a JWT in an HttpOnly cookie. MongoDB stores expiring session IDs so the API can revoke a session immediately on sign-out. The workspace has one configured teacher account. The attendance threshold is fixed at 85%.
+The server binds to loopback by default and limits browser origins. Teacher sign-up stores a scrypt password hash in MongoDB. Sign-in verifies the password for the account and issues a JWT in an HttpOnly cookie. MongoDB stores expiring session IDs so the API can revoke a session immediately on sign-out. Teacher accounts share the same workspace. The attendance threshold is fixed at 85%.

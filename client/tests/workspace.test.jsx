@@ -75,9 +75,14 @@ it("loads a valid CSV roster automatically and lets an unused manual row stay bl
     "/students/import/preview",
     draft,
   );
+  await user.click(screen.getByRole("button", { name: "Change CSV mapping" }));
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Keep current roster" }));
+  expect(screen.getByLabelText("usn for student 1")).toHaveValue("001");
   await user.click(
     screen.getByRole("button", { name: "Add student manually" }),
   );
+  expect(screen.getByLabelText("usn for student 2")).toHaveFocus();
   await user.click(screen.getByRole("button", { name: "Continue" }));
   expect(
     screen.getByRole("button", { name: "Preview schedule" }),
@@ -208,6 +213,7 @@ it("requires fresh CSV preview approval after remapping or replacing the file", 
 });
 
 it("renders dated register columns and leaves unmarked sessions blank for the calculation", async () => {
+  const user = userEvent.setup();
   vi.mocked(getData).mockResolvedValue({
     subject: { subjectName: "Synthetic Course" },
     sessions: [
@@ -241,10 +247,87 @@ it("renders dated register columns and leaves unmarked sessions blank for the ca
     within(table).getByRole("link", { name: "2026-01-01 09:00" }),
   ).toHaveAttribute("href", "/attendance/one");
   expect(
+    within(table).queryByRole("link", { name: "2026-01-01 14:00" }),
+  ).toBeNull();
+  await user.click(screen.getByRole("checkbox", { name: "Show all sessions" }));
+  expect(
     within(table).getByRole("link", { name: "2026-01-01 14:00" }),
   ).toHaveAttribute("href", "/attendance/two");
   expect(within(table).getByText("—")).toBeInTheDocument();
   expect(within(table).getByText("100.00%")).toBeInTheDocument();
+});
+
+it("edits one student's mark for the chosen session and keeps the other marks", async () => {
+  const user = userEvent.setup();
+  const learner = { _id: "student1", name: "Example Learner", usn: "001" };
+  const sessions = ["one", "two"].map((id, index) => ({
+    _id: id,
+    scheduleDate: "2026-01-01",
+    startAt: index ? "2026-01-01T08:30Z" : "2026-01-01T03:30Z",
+    status: "completed",
+    revision: 3,
+  }));
+  let mark = "present";
+  vi.mocked(getData).mockImplementation(async (path) => {
+    if (path === "/sessions/one/attendance") {
+      return {
+        session: sessions[0],
+        enrollments: [
+          { _id: "enrollment1", studentId: learner },
+          { _id: "enrollment2", studentId: { _id: "student2" } },
+        ],
+        records: [
+          { enrollmentId: "enrollment1", status: "present" },
+          { enrollmentId: "enrollment2", status: "present" },
+        ],
+      };
+    }
+    return {
+      sessions,
+      rows: [
+        {
+          student: learner,
+          marks: [mark, "present"],
+          present: mark === "present" ? 2 : 1,
+          conducted: 2,
+          percentage: mark === "present" ? 100 : 50,
+          compliant: mark === "present",
+        },
+      ],
+    };
+  });
+  vi.mocked(writeData).mockImplementation(async () => {
+    mark = "absent";
+  });
+
+  mount(<AttendanceRegister />, "/classes/:id/register");
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Edit attendance for Example Learner",
+    }),
+  );
+  await user.selectOptions(screen.getByLabelText("Session date"), "one");
+  await user.selectOptions(screen.getByLabelText("Mark"), "absent");
+  await user.click(screen.getByRole("button", { name: "Save mark" }));
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Attendance saved",
+  );
+  expect(writeData).toHaveBeenCalledWith(
+    "put",
+    "/sessions/one/attendance",
+    expect.objectContaining({
+      revision: 3,
+      records: [
+        { enrollmentId: "enrollment1", status: "absent" },
+        { enrollmentId: "enrollment2", status: "present" },
+      ],
+    }),
+  );
+  const row = within(screen.getByRole("table")).getByRole("row", {
+    name: /Example Learner/,
+  });
+  expect(within(row).getByText("A")).toBeInTheDocument();
+  expect(within(row).getByText("P")).toBeInTheDocument();
 });
 
 it("requests a new date when the teacher changes the daily filter", async () => {

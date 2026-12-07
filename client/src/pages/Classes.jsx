@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, NavLink, Outlet, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Plus } from "lucide-react";
 import { getData, writeData } from "../services/api";
@@ -86,13 +86,56 @@ export default function Classes() {
 
 export function ClassDetails() {
   const { id } = useParams();
+  const query = useQuery({
+    queryKey: ["class", id],
+    queryFn: () => getData(`/classes/${id}`),
+  });
+  if (query.isPending) return <Loading />;
+  if (query.isError)
+    return <ErrorState error={query.error} retry={query.refetch} />;
+  const subject = query.data;
+  return (
+    <>
+      <header className="page-heading">
+        <div>
+          <Link className="muted" to="/classes">
+            ← My classes
+          </Link>
+          <h1>{subject.subjectName}</h1>
+          <p className="muted">
+            {subject.subjectCode} · Semester {subject.semester} · Section{" "}
+            {subject.section} · {subject.academicYear}
+          </p>
+        </div>
+      </header>
+      <nav aria-label="Class navigation" className="mb-4 flex flex-wrap gap-2">
+        {[
+          ["register", "Attendance"],
+          ["overview", "Overview"],
+          ["schedule", "Schedule"],
+          ["students", "Students"],
+        ].map(([path, label]) => (
+          <NavLink
+            key={path}
+            to={path}
+            className={({ isActive }) =>
+              `button ${isActive ? "" : "secondary"}`
+            }
+          >
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <Outlet context={subject} />
+    </>
+  );
+}
+
+export function ClassSettings({ subject, pending }) {
+  const { id } = useParams();
   const client = useQueryClient();
   const [notice, setNotice] = useState("");
   const [edit, setEdit] = useState(null);
-  const query = useQuery({
-    queryKey: ["register", id],
-    queryFn: () => getData(`/classes/${id}/register`),
-  });
   const save = useMutation({
     mutationFn: () => writeData("patch", "/classes/" + id, edit),
     onSuccess: () => {
@@ -111,11 +154,6 @@ export function ClassDetails() {
       return client.invalidateQueries();
     },
   });
-  if (query.isPending) return <Loading />;
-  if (query.isError)
-    return <ErrorState error={query.error} retry={query.refetch} />;
-  const { subject, sessions, rows } = query.data;
-  const pending = sessions.filter((item) => item.status === "scheduled").length;
   function changeStatus() {
     const archived = subject.status === "archived";
     const message = pending
@@ -125,30 +163,18 @@ export function ClassDetails() {
   }
   return (
     <>
-      <header className="page-heading">
-        <div>
-          <Link className="muted" to="/classes">
-            ← My classes
-          </Link>
-          <h1>{subject.subjectName}</h1>
-          <p className="muted">
-            {subject.subjectCode} · Semester {subject.semester} · Section{" "}
-            {subject.section} · {subject.academicYear}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button className="button secondary" onClick={() => setEdit(subject)}>
-            Edit details
-          </button>
-          <button
-            className="button secondary"
-            onClick={changeStatus}
-            disabled={archive.isPending}
-          >
-            {subject.status === "archived" ? "Restore class" : "Archive class"}
-          </button>
-        </div>
-      </header>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button className="button secondary" onClick={() => setEdit(subject)}>
+          Edit details
+        </button>
+        <button
+          className="button secondary"
+          onClick={changeStatus}
+          disabled={archive.isPending}
+        >
+          {subject.status === "archived" ? "Restore class" : "Archive class"}
+        </button>
+      </div>
       {archive.isError && <ErrorState error={archive.error} />}
       {notice && (
         <p role="status" className="mb-4">
@@ -218,42 +244,6 @@ export function ClassDetails() {
           </button>
         </form>
       )}
-      <section className="panel mb-4">
-        <h2>Class overview</h2>
-        {subject.description && (
-          <p className="muted my-2">{subject.description}</p>
-        )}
-        <p className="my-3">
-          {rows.length} students ·{" "}
-          {sessions.filter((item) => item.status === "completed").length}{" "}
-          completed sessions · {pending} scheduled
-        </p>
-        <Link className="button" to={`/classes/${id}/register`}>
-          Attendance register
-        </Link>
-        <Link className="button secondary ml-2" to={`/classes/${id}/schedule`}>
-          Class schedule
-        </Link>
-        <Link className="button secondary ml-2" to={`/classes/${id}/students`}>
-          Class students
-        </Link>
-      </section>
-      <section className="panel">
-        <h2>Attendance shortages</h2>
-        {rows
-          .filter((row) => row.compliant === false)
-          .map((row) => (
-            <p key={row.student._id} className="my-2">
-              {row.student.name} · {row.percentage.toFixed(2)}% ·{" "}
-              {row.canReach
-                ? `Attend the next ${row.required} eligible sessions`
-                : "85% cannot be reached with the current schedule"}
-            </p>
-          ))}
-        {rows.every((row) => row.compliant !== false) && (
-          <p className="muted mt-2">No recorded shortages.</p>
-        )}
-      </section>
     </>
   );
 }

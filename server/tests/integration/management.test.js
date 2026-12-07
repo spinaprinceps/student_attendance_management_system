@@ -41,6 +41,37 @@ afterAll(async () => {
 });
 
 describe("Real MongoDB management API", () => {
+  it("registers a teacher and requires sign-in with the new credentials", async () => {
+    const browser = request.agent(app);
+    const account = {
+      email: "New.Teacher@example.com",
+      password: randomBytes(18).toString("base64url"),
+    };
+    const registration = await browser
+      .post("/api/v1/auth/signup")
+      .send(account)
+      .expect(201);
+    expect(registration.body.data).toEqual({
+      email: account.email.toLowerCase(),
+    });
+    await browser.get("/api/v1/auth/session").expect(401);
+    await browser
+      .post("/api/v1/auth/signup")
+      .send({ ...account, email: account.email.toLowerCase() })
+      .expect(409);
+    await browser.post("/api/v1/auth/signup").send(teacher).expect(409);
+    await browser
+      .post("/api/v1/auth/login")
+      .send({ ...account, password: "incorrect" })
+      .expect(401);
+    await browser.post("/api/v1/auth/login").send(account).expect(200);
+    const session = await browser.get("/api/v1/auth/session").expect(200);
+    expect(session.body.data).toEqual(registration.body.data);
+    await browser.get("/api/v1/students").expect(200);
+    await browser.post("/api/v1/auth/logout").expect(204);
+    await browser.get("/api/v1/auth/session").expect(401);
+  });
+
   it("protects data with a teacher session and revokes the JWT on sign-out", async () => {
     const browser = request.agent(app);
     await browser.get("/api/v1/health").expect(200);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -45,6 +45,8 @@ export default function CreateClass() {
   const [rosterId, setRosterId] = useState("");
   const [rosterName, setRosterName] = useState("");
   const [students, setStudents] = useState([]);
+  const lastStudentInput = useRef(null);
+  const focusAddedStudent = useRef(false);
   const [csv, setCsv] = useState(null);
   const [loadedCsvCount, setLoadedCsvCount] = useState(0);
   const [validOnly, setValidOnly] = useState(false);
@@ -58,6 +60,14 @@ export default function CreateClass() {
   const [preview, setPreview] = useState(null);
   const [sessionEdit, setSessionEdit] = useState(null);
   const [acknowledge, setAcknowledge] = useState(false);
+
+  useEffect(() => {
+    if (focusAddedStudent.current) {
+      lastStudentInput.current?.focus();
+      focusAddedStudent.current = false;
+    }
+  }, [students.length]);
+
   const form = useForm({
     resolver: zodResolver(classSchema),
     defaultValues: { color: "#4f46e5", courseType: "Theory" },
@@ -369,7 +379,7 @@ export default function CreateClass() {
                         {map.isPending ? "Previewing CSV…" : "Preview CSV"}
                       </button>
                       <button className="button secondary" onClick={clearCsv}>
-                        Discard CSV
+                        {count ? "Keep current roster" : "Discard CSV"}
                       </button>
                     </div>
                     {map.isError && <ErrorState error={map.error} />}
@@ -414,12 +424,20 @@ export default function CreateClass() {
                     )}
                   </div>
                 )}
+                {students.length > 0 && (
+                  <p className="muted">Student ID (USN) and name</p>
+                )}
                 <div className="max-h-72 space-y-2 overflow-auto">
                   {students.map((student, index) => (
                     <div key={index} className="flex flex-wrap gap-2">
                       {["usn", "name"].map((field) => (
                         <input
                           key={field}
+                          ref={
+                            field === "usn" && index === students.length - 1
+                              ? lastStudentInput
+                              : null
+                          }
                           aria-label={field + " for student " + (index + 1)}
                           placeholder={field === "usn" ? "USN" : "Student name"}
                           value={student[field]}
@@ -451,9 +469,10 @@ export default function CreateClass() {
                 </div>
                 <button
                   className="button secondary mr-2"
-                  onClick={() =>
-                    setStudents([...students, { usn: "", name: "" }])
-                  }
+                  onClick={() => {
+                    focusAddedStudent.current = true;
+                    setStudents([...students, { usn: "", name: "" }]);
+                  }}
                 >
                   Add student manually
                 </button>
@@ -466,6 +485,13 @@ export default function CreateClass() {
               </>
             )}
             {count != null && <p className="muted">{count} students</p>}
+            {!rosterId && reviewingCsv && (
+              <p className="muted" role="status">
+                {count
+                  ? "Finish reviewing the CSV or choose Keep current roster to continue."
+                  : "Preview the CSV and choose Use previewed students to continue."}
+              </p>
+            )}
             <button
               className="button"
               disabled={
