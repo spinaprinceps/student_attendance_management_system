@@ -1,0 +1,438 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{listings}
+
+\definecolor{primarycolor}{HTML}{1B365D}
+\definecolor{accentcolor}{HTML}{2B6CB0}
+\definecolor{lightgraybg}{HTML}{F7FAFC}
+\definecolor{bordergray}{HTML}{CBD5E0}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primarycolor,
+    urlcolor=accentcolor,
+    pdftitle={Teacher Attendance Management System - Microproject Report},
+    pdfauthor={Shashank Shekhar}
+}
+
+\setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{Teacher Attendance Management System}}
+\fancyhead[R]{\small\textcolor{gray}{VII Semester -- Full Stack Development}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\titleformat{\section}
+  {\Large\bfseries\color{primarycolor}}
+  {\thesection.}{0.5em}{}[\vspace{2pt}\titlerule]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{accentcolor}}
+  {\thesubsection}{0.5em}{}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{lightgraybg},
+  frame=single,
+  rulecolor=\color{bordergray},
+  breaklines=true,
+  columns=fullflexible
+}
+
+\newcommand{\screenshotbox}[3][0.50]{%
+  \begin{center}
+    \includegraphics[width=\linewidth,height=#1\textheight,keepaspectratio]{#2}\par
+    \refstepcounter{figure}%
+    \smallskip
+    {\small Figure \thefigure: #3\par}
+  \end{center}%
+}
+
+\begin{document}
+
+% ==============================================================================
+% COVER PAGE
+% ==============================================================================
+% ==========================================
+% 1. TITLE PAGE
+% ==========================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.2cm}
+
+{\large\bfseries\color{black} SIDDAGANGA INSTITUTE OF TECHNOLOGY, TUMAKURU-572103}\\[0.1cm]
+{\small\bfseries\color{black} (An Autonomous Institute under Visvesvaraya Technological University, Belagavi)}\\[0.75cm]
+
+\includegraphics[width=3.4cm]{Logo.png}\\[0.75cm]
+
+{\large\bfseries\color{black} Activity Based Learning Report on}\\[0.35cm]
+
+{\Large\bfseries\color{red} ``Teacher Attendance Management System''}\\[0.75cm]
+
+{\normalsize\color{black} submitted in partial fulfillment of the requirement for the completion of the VII semester of}\\[0.45cm]
+
+\vspace*{1 cm}
+{\large\bfseries\color{black} BACHELOR OF ENGINEERING}\\
+{\normalsize\color{black} in}\\
+{\large\bfseries\color{black} INFORMATION SCIENCE \& ENGINEERING}\\[0.75cm]
+
+{\normalsize\bfseries\color{black} Submitted by}\\[0.3cm]
+
+\begin{tabular}{ll}
+    \normalsize\color{blue} Tarun Patil & \normalsize\color{blue} (1SI22IS) \\[0.08cm]
+    \normalsize\color{blue} Prajna S P Dhammapada & \normalsize\color{blue} (1SI23IS064) \\[0.08cm]
+    \normalsize\color{blue} Shashank Shekhar & \normalsize\color{blue} (1SI23IS098) \\[0.08cm]
+    \normalsize\color{blue} Smit Kumar Solanki & \normalsize\color{blue} (1SI23IS103) \\
+\end{tabular}\\[0.75cm]
+
+{\normalsize\color{black} under the guidance of}\\[0.25cm]
+
+{\large\bfseries\color{green!60!black} Dr. Sushma S A}\\
+{\normalsize\color{black} Assistant Professor,\\
+Department of ISE,\\
+SIT, Tumakuru}\\[0.9cm]
+
+{\normalsize\bfseries\color{black} DEPARTMENT OF INFORMATION SCIENCE \& ENGINEERING\\2026-27}
+
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\newpage
+
+% ==============================================================================
+% ABSTRACT
+% ==============================================================================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Academic attendance tracking in higher education institutions often suffers from fragmented spreadsheets, manual calculation errors, and delayed identification of students falling below mandatory attendance thresholds. The \textbf{Teacher Attendance Management System} is a full-stack local MERN (MongoDB, Express.js, React, Node.js) workspace engineered specifically for college faculty to streamline roster management, timetable scheduling, daily attendance marking, and compliance reporting. 
+
+Built with a React 19/Vite single-page frontend styled with Tailwind CSS and backed by a RESTful Node.js and Express.js API connected to a MongoDB 7.0 replica set, the application enables instructors to import student rosters via validated CSV uploads, convert weekly timetables into dated academic sessions while respecting institutional holidays, and record session-wise attendance using atomic database transactions. A unified data pipeline feeds the date-wise attendance register, real-time shortage analytics flagging students below the mandatory $85\%$ requirement, recovery-session calculators, and downloadable multi-format reports in CSV, Excel (\texttt{.xlsx}), and PDF formats.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% 1. INTRODUCTION, PROBLEM STATEMENT & OBJECTIVES
+% ==============================================================================
+\section{Introduction}
+Managing student attendance across multiple courses, sections, and academic terms is a core administrative responsibility for college faculty. Traditional paper registers and isolated spreadsheet workflows require repetitive manual entry, make multi-period tracking on the same day error-prone, and obscure real-time visibility into student attendance shortages until late in the semester.
+
+The \textbf{Teacher Attendance Management System} addresses these challenges by providing an integrated, single-teacher academic workspace. From initial CSV student roster ingestion to automated schedule generation and instant report exports, every action updates a single source of truth protected by strict schema validation and concurrency controls.
+
+\subsection{Problem Statement}
+Existing manual and semi-digital attendance methods in college classrooms exhibit the following limitations:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Fragmented Data Entry:} Maintaining separate files for student lists, class schedules, and daily attendance leads to synchronization mismatches and duplicate data entry.
+    \item \textbf{Lack of Atomic Integrity:} Partial updates during attendance submission or schedule modifications can corrupt session statuses and mark counts.
+    \item \textbf{Delayed Shortage Detection:} Teachers lack immediate metrics showing which students have dropped below the $85\%$ threshold and how many consecutive classes are needed to recover.
+    \item \textbf{Cumbersome Reporting:} Compiling monthly registers, shortage lists, and subject-wise summaries into standardized PDF or Excel documents manually consumes significant faculty time.
+\end{itemize}
+
+\subsection{Objectives}
+The primary objectives of this microproject are:
+\begin{enumerate}[leftmargin=1.5em]
+    \item To design and implement a responsive React-based user interface utilizing reusable functional components and modern state management hooks.
+    \item To build a secure RESTful backend using Node.js and Express.js with Zod payload validation, origin verification, and HTTP-only JWT session authentication.
+    \item To automate class session generation from weekly timetables with built-in holiday exclusion and conflict detection.
+    \item To enforce transactional consistency in MongoDB so attendance marks and session statuses update atomically.
+    \item To compute real-time attendance percentages ($85\%$ threshold), recovery session counts, and generate downloadable CSV, Excel, and PDF reports.
+\end{enumerate}
+
+% ==============================================================================
+% 2. SOFTWARE AND HARDWARE REQUIREMENTS
+% ==============================================================================
+\section{Software and Hardware Requirements}
+
+\subsection{Software Requirements}
+\begin{table}[htbp]
+    \centering
+    \begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+        \hline
+        Component & Specification / Version \\
+        \hline
+        Operating System & Windows 10/11, macOS, or Linux (Ubuntu 22.04+) \\
+        \hline
+        Runtime Environment & Node.js 24 LTS with npm Workspaces \\
+        \hline
+        Frontend Stack & React JS, Vite, React Router, React Hook Form, TanStack Query, Axios, Tailwind CSS, Recharts \\
+        \hline
+        Backend Stack & Node.js, Express.js, Zod Validation, Helmet, Morgan, Multer, csv-parse, Day.js \\
+        \hline
+        Database & MongoDB 7.0 (Single-node Replica Set \texttt{rs0} for ACID Transactions) with Mongoose ODM \\
+        \hline
+        Report Generation & ExcelJS (\texttt{.xlsx}), PDFKit (\texttt{.pdf}), Native CSV Serializer \\
+        \hline
+        Containerization & Docker Desktop with Docker Compose (optional local MongoDB launcher supported) \\
+        \hline
+        Development \& Testing & Visual Studio Code, Postman, Git/GitHub, ESLint, Prettier \\
+        \hline
+    \end{tabularx}
+    \caption{Software Requirements and Technology Stack}
+\end{table}
+
+\subsection{Hardware Requirements}
+\begin{table}[htbp]
+    \centering
+    \begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+        \hline
+        Resource & Minimum / Recommended Specification \\
+        \hline
+        Processor & Dual-Core 2.0 GHz or higher (Intel Core i5 / Apple Silicon / AMD Ryzen 5) \\
+        \hline
+        Memory (RAM) & 8 GB minimum (16 GB recommended when running Docker Desktop) \\
+        \hline
+        Storage & 2 GB free disk space for dependencies, MongoDB data volume, and exported reports \\
+        \hline
+        Display & $1366 \times 768$ minimum resolution ($1920 \times 1080$ recommended for wide attendance registers) \\
+        \hline
+    \end{tabularx}
+    \caption{Hardware Requirements}
+\end{table}
+
+% ==============================================================================
+% 3. SYSTEM ARCHITECTURE AND MODULE DESCRIPTION
+% ==============================================================================
+\section{System Architecture and Module Description}
+
+\subsection{Layered Architecture and Request Flow}
+The application follows a decoupled client-server architecture organized as an npm monorepo (\texttt{client} and \texttt{server} workspaces):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Presentation Layer (Browser):} React renders modular views while React Router manages client-side navigation. TanStack Query handles server-state caching and automatic invalidation upon mutations, Axios executes HTTP requests, React Hook Form manages wizard state, and Recharts visualizes attendance trends.
+    \item \textbf{Development Proxy Layer:} Vite serves the frontend on port \texttt{5173} and proxies \texttt{/api/v1} traffic to the Express server on port \texttt{5000}, maintaining same-origin semantics.
+    \item \textbf{Middleware \& Security Layer:} Helmet configures HTTP security headers, CORS enforces allowed origins, \texttt{checkRequestOrigin} validates write-request origins, and \texttt{requireTeacher} verifies the HS256 JWT stored in an \texttt{HttpOnly}, \texttt{SameSite=Strict} cookie against active \texttt{TeacherSession} records in MongoDB.
+    \item \textbf{Service \& Validation Layer:} Incoming request bodies and parameters are validated via Zod schemas. Business logic services orchestrate CSV parsing, timetable expansion, atomic attendance transactions, and report compilation.
+    \item \textbf{Persistence Layer:} Mongoose models enforce schema rules and compound indexes on MongoDB 7.0 configured as replica set \texttt{rs0}.
+\end{itemize}
+
+\subsection{Core Functional Modules}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Authentication \& Session Protection Module:} Provides rate-limited sign-in (\texttt{POST /api/v1/auth/login}) verified against \texttt{scrypt} password hashes, 8-hour JWT session tracking in MongoDB, automatic session restoration on page refresh, and clean cache revocation on logout.
+    \item \textbf{Student Roster \& CSV Import Module:} Maintains reusable student identities keyed by uppercase University Seat Numbers (USN) stored as strings to preserve leading zeros. Supports \texttt{.csv} uploads up to 2 MiB (5,000 rows) using Multer and \texttt{csv-parse}, offering automatic column mapping and row-level conflict validation.
+    \item \textbf{Class Creation \& Timetable Scheduling Module:} Converts weekly recurring time slots into dated sessions (bounded up to 1,000 sessions) in the \texttt{Asia/Kolkata} timezone. Supports multiple periods per day, previews institutional holidays and overlapping conflicts, and enables rescheduling, cancellation, or compensatory extra classes.
+    \item \textbf{Daily Attendance Marking Module:} Loads eligible enrolled students for a selected session alongside a revision token and idempotency \texttt{submissionKey}. Supports bulk ``Mark All Present'' with individual exception toggles and commits all marks and session status updates inside a single MongoDB transaction.
+    \item \textbf{Date-Wise Register \& Dashboard Module:} Joins dated sessions, enrollment effective date ranges, and recorded marks into a tabular register while surfacing today's schedule, overdue unmarked sessions, and upcoming holidays on the dashboard.
+    \item \textbf{Shortage Analytics \& Multi-Format Reporting Module:} Evaluates attendance compliance against the $85\%$ threshold, computes consecutive classes needed to recover, determines maximum reachable percentage, and exports filtered reports in CSV, Excel (\texttt{.xlsx}), and PDF formats.
+\end{enumerate}
+
+% ==============================================================================
+% 4. DATABASE DESIGN AND ATTENDANCE RULES
+% ==============================================================================
+\section{Database Design and Attendance Rules}
+
+\subsection{MongoDB Models and Relationships}
+The application uses the \texttt{APP\_TIMEZONE} setting for academic dates and times. It defaults to \texttt{Asia/Kolkata}.
+\begin{table}[htbp]
+    \centering
+    \begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+        \hline
+        Model & Key Fields, Relationships, and Indexes \\
+        \hline
+        \texttt{TeacherAccount} & \texttt{email} (unique) and \texttt{passwordHash}. The application hashes passwords with scrypt. \\
+        \hline
+        \texttt{TeacherSession} & \texttt{\_id} (session identifier), \texttt{email}, and \texttt{expiresAt}. A TTL index removes expired sessions. \\
+        \hline
+        \texttt{Student} & \texttt{usn} (Unique uppercase string index), \texttt{rollNumber} (string), \texttt{name}, \texttt{email}. Reusable across multiple classes. \\
+        \hline
+        \texttt{Roster} & \texttt{name}, \texttt{studentIds[]}. Stores reusable student groups for quick class setup. \\
+        \hline
+        \texttt{Class} & \texttt{subjectName}, \texttt{subjectCode}, \texttt{semester}, \texttt{section}, \texttt{rosterId}, \texttt{weeklyTimetable}, and \texttt{status}. \\
+        \hline
+        \texttt{Enrollment} & \texttt{classId}, \texttt{studentId}, \texttt{effectiveFrom}, and \texttt{effectiveUntil}. Enrollment dates are inclusive. \\
+        \hline
+        \texttt{Session} & \texttt{classId}, \texttt{scheduleDate}, \texttt{startAt} and \texttt{endAt} (UTC), \texttt{status}, and \texttt{revision}. A partial unique index on \texttt{(classId, startAt)} applies to scheduled and completed sessions. \\
+        \hline
+        \texttt{Attendance} & \texttt{sessionId}, \texttt{enrollmentId}, and \texttt{status} (present or absent). A unique index on \texttt{(sessionId, enrollmentId)} allows one mark per enrollment per session. \\
+        \hline
+        \texttt{Holiday} & \texttt{name}, \texttt{startDate}, \texttt{endDate}, \texttt{scope}, and \texttt{classIds}. A holiday can apply to the institution or to selected classes. \\
+        \hline
+    \end{tabularx}
+    \caption{MongoDB Models, Relationships, and Indexes}
+\end{table}
+
+\subsection{Attendance Calculation and Compliance Rules}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Percentage Formula:} Calculated strictly across eligible completed sessions where attendance has been recorded:
+    \[
+        \text{Attendance Percentage} = \frac{100 \times \text{Present Marks}}{\text{Total Recorded Marks}}
+    \]
+    Scheduled, cancelled, or unmarked sessions are excluded from the denominator; zero recorded sessions display as \texttt{N/A}.
+    \item \textbf{Threshold Verification ($85\%$):} To prevent floating-point rounding discrepancies, compliance is verified via exact integer cross-multiplication:
+    \[
+        100 \times \text{Present} \ge 85 \times \text{Counted}
+    \]
+    \item \textbf{Shortage Recovery Calculation:} For a student below $85\%$ (e.g., $16/20 = 80\%$), the system computes the exact number of consecutive future present marks $k$ required such that $100(P + k) \ge 85(T + k)$, yielding $k = 7$ consecutive classes ($23/27 = 85.19\%$), alongside the maximum reachable percentage given remaining scheduled classes.
+\end{itemize}
+
+% ==============================================================================
+% 5. REST API SPECIFICATION
+% ==============================================================================
+\section{REST API Specification}
+All endpoints are mounted under \texttt{/api/v1} and return standardized JSON envelopes (\texttt{\{success, message, data\}} or \texttt{\{success, message, errors\}}).
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabularx}{\textwidth}{|>{\ttfamily\small}l|>{\ttfamily\small}l|X|}
+        \hline
+        \textrm{\textbf{Method}} & \textrm{\textbf{Endpoint}} & \textbf{Description} \\
+        \hline
+        GET & /health & Verifies API availability and MongoDB replica set connectivity. \\
+        \hline
+        POST & /auth/signup & Creates a teacher account from an email and password. \\
+        \hline
+        POST & /auth/login & Authenticates teacher credentials and sets HttpOnly JWT cookie. \\
+        \hline
+        GET & /auth/session & Validates active JWT cookie and restores teacher session state. \\
+        \hline
+        POST & /auth/logout & Revokes server-side session record and clears authentication cookie. \\
+        \hline
+        GET & /students & Lists students; supports \texttt{?attendance=below85} server-side filtering. \\
+        \hline
+        POST & /students/import/preview & Parses uploaded CSV via Multer and validates headers/rows. \\
+        \hline
+        POST & /schedules/preview & Generates dated slots from weekly timetable and flags holidays. \\
+        \hline
+        POST & /classes & Atomically creates class, roster, enrollments, and scheduled sessions. \\
+        \hline
+        GET & /sessions/:id/attendance & Fetches eligible roster, existing marks, and current revision token. \\
+        \hline
+        PUT & /sessions/:id/attendance & Saves attendance marks transactionally with idempotency protection. \\
+        \hline
+        GET & /classes/:id/register & Returns complete date-wise attendance matrix for the class. \\
+        \hline
+        GET & /analytics/overview & Computes overall, class-wise, daily, and monthly attendance metrics. \\
+        \hline
+        GET & /reports/class/:id & Exports filtered class report in \texttt{csv}, \texttt{xlsx}, or \texttt{pdf} format. \\
+        \hline
+    \end{tabularx}
+    \caption{Summary of Core RESTful API Endpoints}
+\end{table}
+
+% ==============================================================================
+% 6. APPLICATION SCREENSHOTS AND OUTPUT ANALYSIS
+% ==============================================================================
+\section{Application Screenshots and Output Analysis}
+This section documents the user interface and verified outputs across all major modules of the Teacher Attendance Management System using the seeded \textit{Natural Language Processing (DEMO-NLP)} dataset.
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Teacher Sign-In Interface}
+\screenshotbox{01_login_screen.png}{Teacher Sign-In Page with Credential Validation}
+\textbf{Output Description:} The sign-in screen enforces authenticated access to the workspace. After a teacher signs in with valid credentials, the backend issues an 8-hour \texttt{HttpOnly} JWT cookie and redirects the user to the main dashboard. Teachers can create an account through the link on this screen. Invalid credentials or excessive login attempts trigger structured error alerts (\texttt{401} / \texttt{429}).
+\end{minipage}\par
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Teacher Dashboard Overview}
+\screenshotbox{02_dashboard_overview.png}{Teacher Dashboard Displaying Today's Schedule, Pending Tasks, and Shortage Alerts}
+\textbf{Output Description:} The dashboard aggregates active class statistics, sessions scheduled for the current academic date, overdue unmarked sessions requiring immediate attention, upcoming institutional holidays, and a summary count of students currently below the $85\%$ attendance requirement.
+\end{minipage}\par
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Class Creation and CSV Roster Import Wizard}
+\screenshotbox{03_create_class_csv_import.png}{Class Creation Wizard with the 20-Student Demo Roster Loaded}
+\textbf{Output Description:} During class setup, uploading a student roster CSV triggers the preview endpoint. Valid student rows with recognized USN and name columns are automatically parsed and displayed in the editable roster, enabling the \textit{Continue} button while flagging any duplicate USNs or formatting anomalies before database insertion.
+\end{minipage}\par
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Daily Attendance Marking Interface}
+\screenshotbox{04_daily_attendance_marking.png}{Daily Attendance Sheet with Bulk Present Toggle and Exception Marking}
+\textbf{Output Description:} Selecting an active session loads all enrolled students eligible on that session date. The instructor can mark all students present with one click, toggle individual absentees, and commit the submission. The interface displays confirmation upon atomic transaction completion and increments the session revision.
+\end{minipage}\par
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Date-Wise Class Attendance Register}
+\screenshotbox{05_attendance_register.png}{Date-Wise Attendance Register for Natural Language Processing (DEMO-NLP)}
+\textbf{Output Description:} The register renders a cross-tabulated matrix where each row represents a student and each column represents a dated class period. The saved marks are shown as \textbf{P} (present) or \textbf{A} (absent). Multiple periods on the same date appear in separate columns. The teacher can choose \textit{Edit} beside a student, select the session date and time, and correct the mark.
+\end{minipage}\par
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Student Directory with Below-85\% Shortage Filter}
+\screenshotbox{06_students_below_85.png}{Student Directory Filtered by Below-85\% Attendance Threshold}
+\textbf{Output Description:} Selecting \textit{Below 85\% only} filters the student directory before pagination. The results show each student's recorded attendance percentage in a red badge.
+\end{minipage}\par
+
+\par\medskip\noindent
+\begin{minipage}{\linewidth}
+\subsection{Attendance Analytics and Multi-Format Report Exports}
+\screenshotbox[0.60]{07_analytics_and_reports.png}{Class Overview and Excel Export for Natural Language Processing}
+\textbf{Output Description:} The class overview shows the attendance trend, the distribution of students by attendance status, and the count below $85\%$. Expanding the shortage list displays individual recovery projections. The Reports page exports the same class data as CSV, Excel (\texttt{.xlsx}), or PDF.
+\end{minipage}\par
+
+% ==============================================================================
+% 7. TESTING DETAILS AND RESULTS
+% ==============================================================================
+\clearpage
+\section{Testing Details and Results}
+The \texttt{npm test} command passed all 26 automated tests: 9 frontend component tests, 9 backend unit tests, and 8 backend integration tests. The integration suite ran against an isolated MongoDB replica set. One frontend test changed a student's mark for a selected session, verified that the other marks remained in the save request, and checked the updated register.
+
+A separate browser walkthrough used the seeded Natural Language Processing class. It verified sign-in, CSV roster preview, saving attendance, viewing the register, filtering students below 85\%, and downloading an Excel report. The screenshots show this walkthrough.
+
+\begin{center}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|l|}
+        \hline
+        \textbf{Test ID} & \textbf{Module / Feature} & \textbf{Test Input} & \textbf{Expected \& Observed Output} & \textbf{Status} \\
+        \hline
+        TC-01 & Teacher Authentication & Valid email and password & \texttt{200 OK}; sets \texttt{HttpOnly} JWT cookie and opens dashboard. & Pass \\
+        \hline
+        TC-02 & Unauthorized API Access & \texttt{GET} \nolinkurl{/api/v1/classes} without valid session cookie & \texttt{401 Unauthorized}; request blocked by \texttt{requireTeacher}. & Pass \\
+        \hline
+        TC-03 & CSV Roster Import & Valid 20-student CSV with uppercase USNs & \texttt{200 OK}; auto-maps columns, preserves leading zeros, loads rows. & Pass \\
+        \hline
+        TC-04 & Schedule Generation & Weekly slots across semester dates with holiday & Excludes institutional holiday dates and previews valid sessions. & Pass \\
+        \hline
+        TC-05 & Atomic Attendance Save & \texttt{PUT} \nolinkurl{/sessions/:id/attendance} with valid revision & Saves all student marks and updates session status in one transaction. & Pass \\
+        \hline
+        TC-06 & Optimistic Concurrency & Resubmitting attendance with stale revision token & \texttt{409 Conflict}; prevents silent overwriting of newer marks. & Pass \\
+        \hline
+        TC-07 & Shortage Calculation & Student with 16 present out of 20 sessions ($80\%$) & Flags student below $85\%$ and computes $7$ sessions to recover. & Pass \\
+        \hline
+        TC-08 & Report Export & \texttt{GET} \nolinkurl{/reports/class/:id?format=xlsx} & Downloads valid Excel workbook matching register totals. & Pass \\
+        \hline
+    \end{tabularx}
+    \par\smallskip\refstepcounter{table}Table \thetable: Functional, Security, and Concurrency Test Cases
+\end{center}
+
+% ==============================================================================
+% 8. CONCLUSION AND REFERENCES
+% ==============================================================================
+\clearpage
+\section{Conclusion}
+The \textbf{Teacher Attendance Management System} brings roster import, scheduling, attendance entry, and reporting into one teacher workspace. The same saved marks support the date-wise register, the 85\% shortage calculation, and CSV, Excel, and PDF exports. Revision checks protect attendance updates when two edits overlap.
+
+\textbf{Scope.} The project is designed for local use. Registered teacher accounts share the same workspace and attendance records.
+
+\begin{thebibliography}{9}
+    \bibitem{reactdocs} Meta Platforms, Inc., \textit{React Documentation -- Hooks, Components, and State Management}, 2026. Available: \url{https://react.dev/}
+    \bibitem{expressdocs} OpenJS Foundation, \textit{Express.js -- Fast, unopinionated, minimalist web framework for Node.js}, 2026. Available: \url{https://expressjs.com/}
+    \bibitem{mongodbdocs} MongoDB, Inc., \textit{MongoDB 7.0 Manual -- Replica Sets, Indexes, and Multi-Document ACID Transactions}, 2026. Available: \url{https://www.mongodb.com/docs/}
+    \bibitem{sit} Siddaganga Institute of Technology, \textit{Institutional emblem}. Available: \url{https://sit.ac.in/}
+    \bibitem{tanstack} TanStack, \textit{TanStack Query v5 Documentation -- Asynchronous State Management for React}, 2026. Available: \url{https://tanstack.com/query/}
+\end{thebibliography}
+
+\end{document}
