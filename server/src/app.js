@@ -11,10 +11,13 @@ import { sessionRoutes } from "./routes/sessionRoutes.js";
 import { calendarRoutes } from "./routes/calendarRoutes.js";
 import { insightRoutes } from "./routes/insightRoutes.js";
 import { authRoutes } from "./routes/authRoutes.js";
+import { adminRoutes } from "./routes/adminRoutes.js";
+import { studentPortalRoutes } from "./routes/studentPortalRoutes.js";
 import {
+  authenticate,
   checkRequestOrigin,
-  requireTeacher,
-} from "./middleware/teacherAuth.js";
+  requireRole,
+} from "./middleware/auth.js";
 
 export const app = express();
 app.use(helmet());
@@ -46,10 +49,13 @@ app.get("/api/v1/health", (_req, res) => {
 });
 app.use("/api/v1", checkRequestOrigin);
 app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1", requireTeacher, (_req, res, next) => {
+app.use("/api/v1", authenticate, (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+app.use("/api/v1", adminRoutes);
+app.use("/api/v1", studentPortalRoutes);
+app.use("/api/v1", requireRole("admin", "teacher"));
 app.use("/api/v1", studentRoutes);
 app.use("/api/v1", classRoutes);
 app.use("/api/v1", sessionRoutes);

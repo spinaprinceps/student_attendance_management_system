@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { api } from "./services/api";
-import { clearTeacherSession } from "./services/teacherSession";
+import { clearAccountSession } from "./services/accountSession";
 import "./styles/main.css";
 
 const queryClient = new QueryClient({
@@ -14,7 +14,7 @@ api.interceptors.response.use(undefined, (error) => {
     error.response?.status === 401 &&
     !error.config?.url?.startsWith("/auth/")
   ) {
-    clearTeacherSession(queryClient);
+    void clearAccountSession(queryClient);
   }
   return Promise.reject(error);
 });

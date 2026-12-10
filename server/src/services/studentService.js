@@ -18,13 +18,19 @@ export async function requireRecord(model, id, session = null) {
   return record;
 }
 
-async function attendanceByStudent(studentIds) {
+async function attendanceByStudent(studentIds, classIds) {
   if (studentIds?.length === 0) return new Map();
   const [enrollments, completedIds] = await Promise.all([
-    Enrollment.find(studentIds ? { studentId: { $in: studentIds } } : {})
+    Enrollment.find({
+      ...(studentIds && { studentId: { $in: studentIds } }),
+      ...(classIds && { classId: { $in: classIds } }),
+    })
       .select("studentId")
       .lean(),
-    Session.distinct("_id", { status: "completed" }),
+    Session.distinct("_id", {
+      status: "completed",
+      ...(classIds && { classId: { $in: classIds } }),
+    }),
   ]);
   if (!enrollments.length || !completedIds.length) return new Map();
 
@@ -63,7 +69,7 @@ async function attendanceByStudent(studentIds) {
   );
 }
 
-export async function listStudents(query = {}) {
+export async function listStudents(query = {}, scope = {}, classIds) {
   const search = z
     .string()
     .max(200)
@@ -71,7 +77,7 @@ export async function listStudents(query = {}) {
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 30));
   const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const filter = search
+  const searchFilter = search
     ? {
         $or: ["usn", "name", "rollNumber"].map((field) => ({
           [field]: new RegExp(escaped, "i"),
@@ -82,7 +88,10 @@ export async function listStudents(query = {}) {
     ? query.sort
     : "usn";
   const belowThreshold = query.attendance === "below85";
-  const attendance = belowThreshold ? await attendanceByStudent() : null;
+  const filter = { $and: [scope, searchFilter] };
+  const attendance = belowThreshold
+    ? await attendanceByStudent(undefined, classIds)
+    : null;
   if (attendance) {
     filter._id = {
       $in: [...attendance.values()]
@@ -99,7 +108,11 @@ export async function listStudents(query = {}) {
     Student.countDocuments(filter),
   ]);
   const summaries =
-    attendance || (await attendanceByStudent(items.map((item) => item._id)));
+    attendance ||
+    (await attendanceByStudent(
+      items.map((item) => item._id),
+      classIds,
+    ));
   return {
     items: items.map((item) => {
       const summary = summaries.get(String(item._id));
@@ -116,9 +129,9 @@ export async function listStudents(query = {}) {
   };
 }
 
-export async function saveStudent(input, id) {
+export async function saveStudent(input, id, createdBy) {
   const data = studentSchema.parse(input);
-  if (!id) return Student.create(data);
+  if (!id) return Student.create({ ...data, createdBy });
   const student = await requireRecord(Student, id);
   student.set(data);
   return student.save();
@@ -136,16 +149,20 @@ export const rosterInput = z.object({
     .refine((ids) => new Set(ids).size === ids.length, "Duplicate students"),
 });
 
-export async function saveRoster(input, id) {
+export async function saveRoster(input, current, scope = {}, createdBy) {
   const data = rosterInput.parse(input);
+  const previous = new Set((current?.studentIds || []).map(String));
+  const additions = data.studentIds.filter((id) => !previous.has(id));
   return mongoose.connection.transaction(async (session) => {
     const count = await Student.countDocuments({
-      _id: { $in: data.studentIds },
+      _id: { $in: additions },
+      ...scope,
     }).session(session);
-    if (count !== data.studentIds.length)
+    if (count !== additions.length)
       throw new ApiError(422, "Some students do not exist");
-    if (!id) return (await Roster.create([data], { session }))[0];
-    const roster = await requireRecord(Roster, id, session);
+    if (!current)
+      return (await Roster.create([{ ...data, createdBy }], { session }))[0];
+    const roster = await requireRecord(Roster, current._id, session);
     roster.set(data);
     return roster.save({ session });
   });

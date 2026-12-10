@@ -20,7 +20,7 @@ export default function Classes() {
             Manage subjects, schedules, and class rosters.
           </p>
         </div>
-        <Link className="button" to="/classes/new">
+        <Link className="button" to="/teacher/classes/new">
           <Plus size={16} />
           Create class
         </Link>
@@ -56,7 +56,7 @@ export default function Classes() {
             <Link
               key={item._id}
               className="panel hover:border-indigo-400"
-              to={`/classes/${item._id}`}
+              to={`/teacher/classes/${item._id}`}
             >
               <BookOpen
                 style={{ color: item.color }}
@@ -98,7 +98,7 @@ export function ClassDetails() {
     <>
       <header className="page-heading">
         <div>
-          <Link className="muted" to="/classes">
+          <Link className="muted" to="/teacher/classes">
             ← My classes
           </Link>
           <h1>{subject.subjectName}</h1>

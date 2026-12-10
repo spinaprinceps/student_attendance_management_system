@@ -1,7 +1,11 @@
 import { Router } from "express";
 import * as controller from "../controllers/classController.js";
+import { classAccess, sessionAccess } from "../middleware/workspaceAccess.js";
+import { requireRole } from "../middleware/auth.js";
 
 export const classRoutes = Router();
+classRoutes.param("classId", classAccess);
+classRoutes.param("sessionId", sessionAccess);
 classRoutes.get("/classes", controller.list);
 classRoutes.post("/classes", controller.create);
 classRoutes.get("/classes/:classId", controller.read);
@@ -24,4 +28,8 @@ classRoutes.patch(
 );
 classRoutes.post("/schedules/preview", controller.preview);
 classRoutes.get("/sessions/:sessionId/attendance", controller.readAttendance);
-classRoutes.put("/sessions/:sessionId/attendance", controller.writeAttendance);
+classRoutes.put(
+  "/sessions/:sessionId/attendance",
+  requireRole("teacher"),
+  controller.writeAttendance,
+);

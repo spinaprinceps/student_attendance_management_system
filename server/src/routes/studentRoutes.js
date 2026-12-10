@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import * as controller from "../controllers/studentController.js";
+import { studentAccess } from "../middleware/workspaceAccess.js";
 import { ApiError } from "../utils/ApiError.js";
 
 const upload = multer({
@@ -15,6 +16,7 @@ const upload = multer({
     ),
 });
 export const studentRoutes = Router();
+studentRoutes.param("studentId", studentAccess);
 studentRoutes.get("/students", controller.students);
 studentRoutes.post("/students", controller.writeStudent);
 studentRoutes.post(

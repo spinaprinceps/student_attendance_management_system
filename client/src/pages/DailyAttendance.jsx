@@ -37,7 +37,7 @@ export function SessionList({
           ) && (
             <Link
               className="button secondary"
-              to={`/attendance/${session._id}`}
+              to={`/teacher/attendance/${session._id}`}
             >
               {session.status === "completed"
                 ? "View attendance"

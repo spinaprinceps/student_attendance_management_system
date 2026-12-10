@@ -11,6 +11,7 @@ The pasted **MERN Stack — Teacher Attendance Management System** specification
 - [x] Complete filtered class, monthly, student, shortage, subject, and session reports in CSV, Excel, and PDF.
 - [x] Complete archiving and restoration, settings, dark mode, responsive UI, accessible interactions, setup documentation, samples, and synthetic seed data.
 - [x] Pass the full test suite, lint, production build, responsive UI checks, and the 25-step acceptance workflow. Verify both scheduling modes separately.
+- [x] Add admin, teacher, and student portals with shared sign-in, scoped access, and a migration path for existing teacher accounts and class history.
 
 ## Acceptance workflow
 
@@ -25,4 +26,4 @@ Start the client, API, and MongoDB. Create Natural Language Processing from a CS
 
 ## Scope constraints
 
-This phase is a loopback-only, single-teacher application. Authentication and multi-user access are Phase 2. Store real data in MongoDB, preserve historical attendance, and use Asia/Kolkata by default.
+The app binds to loopback by default and supports admin, teacher, and student roles for one institution. Store real data in MongoDB, preserve historical attendance, and use Asia/Kolkata by default.

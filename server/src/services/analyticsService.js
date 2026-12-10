@@ -10,7 +10,7 @@ import { dateOnly, objectId } from "../validators/schemas.js";
 import { attendanceMetrics } from "../utils/attendanceUtils.js";
 import { ApiError } from "../utils/ApiError.js";
 
-export async function analytics(query = {}) {
+export async function analytics(query = {}, scope = {}) {
   const {
     classId,
     studentId,
@@ -42,7 +42,7 @@ export async function analytics(query = {}) {
   if (semester) filter.semester = semester;
   if (academicYear) filter.academicYear = academicYear;
   if (active) filter.status = "active";
-  const classes = await Class.find(filter).lean();
+  const classes = await Class.find({ ...filter, ...scope }).lean();
   const classFilter = { classId: { $in: classes.map((item) => item._id) } };
   const sessionFilter = { ...classFilter };
   if (from || to)
@@ -195,8 +195,9 @@ export async function analytics(query = {}) {
       ...item,
       ...bySession.get(String(item._id)),
     })),
-    uniqueStudents: studentId
-      ? students.length
-      : await Student.countDocuments(),
+    uniqueStudents:
+      studentId || scope.teacherIds
+        ? students.length
+        : await Student.countDocuments(),
   };
 }

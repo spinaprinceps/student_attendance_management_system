@@ -20,6 +20,7 @@ const studentSchema = new Schema(
     rollNumber: { type: String, default: "" },
     email: { type: String, default: "" },
     phone: { type: String, default: "" },
+    createdBy: reference("Account", false),
   },
   options,
 );
@@ -31,6 +32,7 @@ const rosterSchema = new Schema(
     section: String,
     academicYear: String,
     studentIds: [reference("Student")],
+    createdBy: reference("Account", false),
   },
   options,
 );
@@ -56,6 +58,7 @@ const classSchema = new Schema(
     description: String,
     color: String,
     rosterId: reference("Roster", false),
+    teacherIds: { type: [reference("Account")], default: [], index: true },
     schedulingMode: { type: String, enum: ["target", "range"], required: true },
     startDate: { type: String, required: true },
     endDate: String,
@@ -87,6 +90,7 @@ enrollmentSchema.index(
   { classId: 1, studentId: 1, effectiveFrom: 1 },
   { unique: true },
 );
+enrollmentSchema.index({ studentId: 1, classId: 1 });
 const sessionSchema = new Schema(
   {
     classId: reference("Class"),
@@ -151,14 +155,23 @@ const holidaySchema = new Schema(
 );
 holidaySchema.index({ startDate: 1, endDate: 1 });
 
-const teacherAccountSchema = new Schema({
+const accountSchema = new Schema({
   email: { type: String, required: true, unique: true },
-  passwordHash: { type: String, required: true },
+  passwordHash: { type: String, required: true, select: false },
+  role: {
+    type: String,
+    enum: ["admin", "teacher", "student"],
+    default: "teacher",
+  },
+  studentId: { ...reference("Student", false), unique: true, sparse: true },
+  disabled: { type: Boolean, default: false },
+  sessionVersion: { type: Number, default: 0 },
 });
 
-const teacherSessionSchema = new Schema({
+const accountSessionSchema = new Schema({
   _id: { type: String, required: true },
-  email: String,
+  accountId: { ...reference("Account"), index: true },
+  version: { type: Number, required: true },
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
 });
 
@@ -169,13 +182,15 @@ export const Enrollment = mongoose.model("Enrollment", enrollmentSchema);
 export const Session = mongoose.model("Session", sessionSchema);
 export const Attendance = mongoose.model("Attendance", attendanceSchema);
 export const Holiday = mongoose.model("Holiday", holidaySchema);
-export const TeacherAccount = mongoose.model(
-  "TeacherAccount",
-  teacherAccountSchema,
+// Keep the original account collection so teacher credentials survive the upgrade.
+export const Account = mongoose.model(
+  "Account",
+  accountSchema,
+  "teacheraccounts",
 );
-export const TeacherSession = mongoose.model(
-  "TeacherSession",
-  teacherSessionSchema,
+export const AccountSession = mongoose.model(
+  "AccountSession",
+  accountSessionSchema,
 );
 
 export async function initializeModels() {

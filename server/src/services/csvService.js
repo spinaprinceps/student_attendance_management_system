@@ -133,7 +133,7 @@ export async function validateImport(input, session = null) {
   };
 }
 
-export async function confirmImport(input) {
+export async function confirmImport(input, createdBy) {
   const options = z
     .object({
       validOnly: z.boolean().default(false),
@@ -154,14 +154,22 @@ export async function confirmImport(input) {
     const ids = [];
     for (const item of valid) {
       if (item.existingId) ids.push(item.existingId);
-      else ids.push((await Student.create([item.student], { session }))[0]._id);
+      else
+        ids.push(
+          (
+            await Student.create([{ ...item.student, createdBy }], { session })
+          )[0]._id,
+        );
     }
     let roster;
     if (options.rosterName)
       roster = (
-        await Roster.create([{ name: options.rosterName, studentIds: ids }], {
-          session,
-        })
+        await Roster.create(
+          [{ name: options.rosterName, studentIds: ids, createdBy }],
+          {
+            session,
+          },
+        )
       )[0];
     return {
       studentIds: ids,

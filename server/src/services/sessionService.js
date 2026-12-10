@@ -34,7 +34,7 @@ const timing = z
   })
   .refine(validSessionTimes, "End time must follow the start time");
 
-export async function listSessions(query = {}) {
+export async function listSessions(query = {}, scope = {}) {
   const filters = z
     .object({
       date: dateOnly.optional(),
@@ -56,7 +56,7 @@ export async function listSessions(query = {}) {
   if (filters.semester) classFilter.semester = filters.semester;
   if (filters.section) classFilter.section = filters.section;
   if (filters.subject) classFilter.subjectName = filters.subject;
-  const subjects = await Class.find(classFilter).lean();
+  const subjects = await Class.find({ ...classFilter, ...scope }).lean();
   const classes = new Map(subjects.map((item) => [String(item._id), item]));
   const ids = subjects.map((item) => item._id);
   const dateFilter = {};
@@ -94,7 +94,7 @@ export async function listSessions(query = {}) {
   }));
 }
 
-export async function changeSession(input, id) {
+export async function changeSession(input, id, scope = {}) {
   const data = timing.parse(input);
   return mongoose.connection.transaction(async (transaction) => {
     const existing = id ? await requireRecord(Session, id, transaction) : null;
@@ -127,7 +127,7 @@ export async function changeSession(input, id) {
         409,
         "Confirm the holiday override to schedule this session",
       );
-    const activeClasses = await Class.find({ status: "active" })
+    const activeClasses = await Class.find({ status: "active", ...scope })
       .select("_id")
       .session(transaction)
       .lean();
@@ -210,7 +210,7 @@ export async function cancelSession(id, input) {
   return updated;
 }
 
-export async function regenerateSchedule(id, input, apply = false) {
+export async function regenerateSchedule(id, input, apply = false, scope = {}) {
   const config = scheduleSchema.parse({ ...input, classId: id });
   const now = new Date();
   if (config.startDate <= localDate(now))
@@ -230,7 +230,7 @@ export async function regenerateSchedule(id, input, apply = false) {
     })
       .session(transaction)
       .lean();
-    const active = await Class.find({ status: "active" })
+    const active = await Class.find({ status: "active", ...scope })
       .select("_id")
       .session(transaction)
       .lean();

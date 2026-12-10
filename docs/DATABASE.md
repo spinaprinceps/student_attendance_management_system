@@ -2,6 +2,8 @@
 
 MongoDB stores classes, students, rosters, enrollments, sessions, attendance records, and calendar events. A normalized USN uniquely identifies a student. USNs remain strings so leading zeroes survive imports and exports.
 
+Accounts store one role and optionally link to a unique student record. Classes link to their assigned teachers through `teacherIds`. The migration preserves the original teacher account collection and credentials. Classes without assignments remain visible to admins pending assignment, and existing enrollments, sessions, and marks keep their original IDs.
+
 - A roster groups student IDs. A class retains independent enrollment records even when it shares a roster with other classes.
 - An enrollment links one student to a class with inclusive effective-from and effective-until dates. Changes must preserve eligibility for completed sessions.
 - A session belongs to a class. Date-only values describe the academic date; session start and end are UTC timestamps. A partial unique index prevents two non-cancelled sessions for a class at the same starting instant.

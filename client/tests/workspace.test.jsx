@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import CreateClass from "../src/pages/CreateClass";
 import AttendanceRegister from "../src/pages/AttendanceRegister";
 import DailyAttendance from "../src/pages/DailyAttendance";
+import Login from "../src/pages/Login";
 import { getData, writeData } from "../src/services/api";
 
 vi.mock("../src/services/api", async (importOriginal) => ({
@@ -31,6 +32,33 @@ function mount(element, path = "/") {
     </QueryClientProvider>,
   );
 }
+
+it("requires a portal selection and submits the selected role with the credentials", async () => {
+  vi.mocked(getData).mockResolvedValue(null);
+  vi.mocked(writeData).mockRejectedValue(
+    new Error("Choose the role assigned to your account."),
+  );
+  const user = userEvent.setup();
+  mount(<Login />);
+  const email = await screen.findByRole("textbox", { name: "Email" });
+  await user.type(email, "student@example.com");
+  await user.type(screen.getByLabelText("Password"), "example-password");
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(writeData).not.toHaveBeenCalled();
+  expect(screen.getByRole("radio", { name: "Admin" })).not.toBeChecked();
+  expect(screen.getByRole("radio", { name: "Teacher" })).not.toBeChecked();
+  await user.click(screen.getByText("Student", { exact: true }));
+  expect(screen.getByRole("radio", { name: "Student" })).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Choose the role assigned to your account.",
+  );
+  expect(writeData).toHaveBeenCalledWith("post", "/auth/login", {
+    role: "student",
+    email: "student@example.com",
+    password: "example-password",
+  });
+});
 
 async function openStudentRoster(user) {
   mount(<CreateClass />);
@@ -245,14 +273,14 @@ it("renders dated register columns and leaves unmarked sessions blank for the ca
   const table = await screen.findByRole("table");
   expect(
     within(table).getByRole("link", { name: "2026-01-01 09:00" }),
-  ).toHaveAttribute("href", "/attendance/one");
+  ).toHaveAttribute("href", "/teacher/attendance/one");
   expect(
     within(table).queryByRole("link", { name: "2026-01-01 14:00" }),
   ).toBeNull();
   await user.click(screen.getByRole("checkbox", { name: "Show all sessions" }));
   expect(
     within(table).getByRole("link", { name: "2026-01-01 14:00" }),
-  ).toHaveAttribute("href", "/attendance/two");
+  ).toHaveAttribute("href", "/teacher/attendance/two");
   expect(within(table).getByText("—")).toBeInTheDocument();
   expect(within(table).getByText("100.00%")).toBeInTheDocument();
 });

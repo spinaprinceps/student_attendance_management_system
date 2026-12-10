@@ -1,6 +1,6 @@
-# Teacher Attendance Management System
+# Attendance Management System
 
-A local MERN workspace for college teachers. Import or reuse a student roster, turn a weekly timetable into dated class sessions, take attendance, and see who is below the 85% requirement. The same attendance records feed the register, analytics, and CSV, Excel, and PDF reports.
+A local MERN app for college admins, teachers, and students. Teachers schedule sessions and take attendance. Students see their subject attendance and timetable. Admins manage accounts, class assignments, and college-wide reporting.
 
 - [Installation and first sign-in](#installation-and-first-sign-in)
 - [Workspace navigation](#workspace-navigation)
@@ -46,13 +46,27 @@ npm run dev
 
 Seeding is optional for a blank workspace. The dev command starts Express on port `5000` and Vite on port `5173`. Keep that terminal open. [API health](http://127.0.0.1:5000/api/v1/health)
 
-**4. Create an account and sign in**
+**4. Create the first admin**
 
-Enter an email and a password of at least 12 characters on the sign-up page. After registration, sign in with that password. Teacher accounts use the same attendance workspace. Existing logins created with `npm run teacher:setup` still work. [Teacher sign-up](http://127.0.0.1:5173/signup) · [Teacher sign-in](http://127.0.0.1:5173/login)
+```powershell
+npm run admin:setup -- admin@your-college.edu
+```
+
+On the shared sign-in page, select **Admin** and enter your email and the generated password. In **Accounts**, create teacher logins and link each student login to an existing USN. Teachers and students choose their own role on the same page and enter their usual credentials. Student records can be added in **Student records** or imported through the teacher’s class wizard. Share generated passwords privately. Each user can change their password in **Settings**. [Sign in](http://127.0.0.1:5173/login)
+
+For an upgraded database, existing teachers keep their credentials and sign in again. Existing classes, including the demo class, appear in **Class assignments → Unassigned**. Assign them to their teachers to restore access to the class history.
 
 Press **Ctrl+C** in the dev terminal to stop the frontend and API. Use `docker compose stop mongo` to stop the database container and keep its volume.
 
 ## Workspace navigation
+
+| Portal | Features |
+| --- | --- |
+| `/admin` | Assign teachers to classes, provision and manage accounts, manage student records and college-wide calendar events, and export reports for any class. |
+| `/teacher` | Create classes, import or reuse rosters, schedule sessions, mark and correct attendance, and view registers and reports for assigned classes. |
+| `/student` | View personal attendance history, 85% recovery projections, and upcoming sessions. |
+
+The teacher navigation uses these links.
 
 | Where               | What you can do                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +87,7 @@ Open **Overview** for the class attendance trend, distribution, and count of stu
 
 Run `npm run seed` before presenting. The seed script creates **Natural Language Processing** (`DEMO-NLP`) with **60 fictional students** and **40 sessions**. It records sample attendance for up to four elapsed sessions. Rerunning it reuses the class and preserves recorded attendance. [Seed script](server/scripts/seed.js) · [Demo CSV](samples/demo-students.csv)
 
-1. **Sign in.** Briefly show the dashboard and where a teacher sees pending attendance.
+1. **Set up the demo users.** In the admin portal, provision a teacher, assign the teacher to `DEMO-NLP`, and link a student account to one of the demo USNs. Sign in as the teacher to show pending attendance.
 2. **Open My classes → Natural Language Processing.** Point out the student rows, dated session columns, and **P** and **A** marks.
 3. **Correct one mark.** Click **Edit** beside a student, choose a completed session, and save. Show the updated cell and the green **Attendance saved** confirmation. To demonstrate a full class submission, open a started, unmarked session from **Today**.
 4. **Open Overview.** Show the attendance trend, the below-85% count, and one student's recovery projection.
@@ -83,13 +97,13 @@ To demonstrate class setup, finish with **My classes → Create class → Studen
 
 ## Architecture and request flow
 
-On startup, `server.js` checks the teacher configuration, connects to the MongoDB replica set, and initializes the model indexes before Express listens for requests. [Server entry point](server/src/server.js)
+On startup, `server.js` connects to MongoDB, initializes model indexes, and migrates legacy teacher accounts before Express listens for requests. [Server entry point](server/src/server.js)
 
 | Layer                   | Responsibility                                                                                                                                                                                                                                           | Entry point                                                                                          |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Browser                 | React renders the interface, React Router handles navigation, and React Hook Form manages the class information form. TanStack Query manages server data and Axios sends requests. Tailwind CSS styles the layout and Recharts renders analytics charts. | [App routes](client/src/App.jsx) · [API client](client/src/services/api.js)                          |
 | Development proxy       | Vite serves the frontend and forwards `/api/v1` requests to Express. The browser can use the app’s own origin for both the page and API requests.                                                                                                        | [Vite configuration](client/vite.config.js)                                                          |
-| Express middleware      | Helmet sets response headers, CORS applies the origin policy, the JSON parser reads JSON bodies, and Morgan logs the method, path, status, and duration. API middleware checks the origin of writes and authenticates protected requests.                | [Express app](server/src/app.js) · [Teacher middleware](server/src/middleware/teacherAuth.js)        |
+| Express middleware      | Helmet sets response headers, CORS applies the origin policy, the JSON parser reads JSON bodies, and Morgan logs the method, path, status, and duration. API middleware checks write origins, authenticates accounts, and enforces role and class access. | [Express app](server/src/app.js) · [Authentication middleware](server/src/middleware/auth.js) |
 | Routes and controllers  | Routers match the HTTP method and URL. Controllers extract parameters, query values, or the body, call services, and send a response. Some routes, including authentication and reporting, use handlers directly in the router.                          | [Routes](server/src/routes) · [Controllers](server/src/controllers)                                  |
 | Services and validation | Zod checks incoming data. Services implement scheduling, import, attendance, calendar, analytics, and reporting rules. Related writes run inside MongoDB transactions where needed.                                                                      | [Validators](server/src/validators/schemas.js) · [Services](server/src/services)                     |
 | Persistence             | Mongoose models define fields, relationships, and indexes. MongoDB stores academic records and active teacher sessions.                                                                                                                                  | [Mongoose models](server/src/models/index.js) · [Database connection](server/src/config/database.js) |
@@ -117,19 +131,19 @@ sequenceDiagram
 ```
 
 1. The [attendance page](client/src/pages/MarkAttendance.jsx) first fetches the session, roster, existing marks, and current revision with `GET /api/v1/sessions/:sessionId/attendance`. When the teacher saves, Axios sends the revision, a `submissionKey`, and one mark per eligible enrollment.
-2. The request passes the shared Express middleware. `checkRequestOrigin` checks the browser origin on writes, and `requireTeacher` verifies the JWT and looks up its session ID in MongoDB. A rejected request ends here before attendance code runs.
+2. Express checks the browser origin and verifies the JWT against the MongoDB session. The route checks that the signed-in account teaches the class before it accepts an attendance submission.
 3. The [class router](server/src/routes/classRoutes.js) matches the `PUT` endpoint. `classController.writeAttendance` passes `req.params.sessionId` and `req.body` to `saveAttendance`. [Class controller](server/src/controllers/classController.js)
 4. The service validates the payload, checks that the session can accept attendance, and confirms that the submitted revision and enrollments are current. It saves the marks and updates the session status and revision in one transaction. A repeat of the same submission key and payload returns the saved result. A stale revision or reuse of a key for different marks returns `409`. [Attendance service](server/src/services/attendanceService.js)
 5. The controller returns the updated session. React invalidates the cached data after saving, so the next register or dashboard read reflects the new marks. Express forwards raised errors to the shared error handler. [Error handler](server/src/middleware/errorHandler.js)
 
 ## How the modules work together
 
-### Teacher login and session protection
+### Sign-in and session protection
 
-1. Sign-up calls `POST /api/v1/auth/signup` and stores a scrypt password hash in MongoDB. Sign-in calls `POST /api/v1/auth/login` to verify the account's credentials. Both endpoints rate-limit attempts. [Sign-up page](client/src/pages/Signup.jsx) · [Auth routes](server/src/routes/authRoutes.js) · [Password hashing](server/src/utils/password.js)
+1. Admin provisioning stores a scrypt password hash in MongoDB. Sign-in calls the rate-limited `POST /api/v1/auth/login` to verify credentials. [Auth routes](server/src/routes/authRoutes.js) · [Password hashing](server/src/utils/password.js)
 2. The server signs an eight-hour HS256 JWT, stores its session ID and expiration in MongoDB, and sets an `HttpOnly`, `SameSite=Strict` cookie. Production mode adds the `Secure` cookie flag for HTTPS.
 3. On refresh, React calls `GET /api/v1/auth/session`. Protected requests verify the JWT signature, issuer, audience, subject, expiration, and live session record. The public health endpoint reports MongoDB connectivity.
-4. Sign-out clears the cookie, deletes its session record, and clears cached workspace data in React. Teacher accounts share one local attendance workspace. [Teacher middleware](server/src/middleware/teacherAuth.js) · [Client session handling](client/src/services/teacherSession.js)
+4. Sign-out clears the cookie, deletes its session record, and clears cached workspace data in React. Password resets, password changes, and account disabling revoke existing sessions. [Authentication middleware](server/src/middleware/auth.js) · [Client session handling](client/src/services/accountSession.js)
 
 ### Students, rosters, and class creation
 
@@ -161,7 +175,7 @@ erDiagram
     SESSION ||--o{ ATTENDANCE : records
 ```
 
-`Holiday` documents hold academic date ranges and their scope. `TeacherSession` documents hold signed-in session IDs with a time-to-live index. The unique student USN and the unique attendance pair `(sessionId, enrollmentId)` protect identity and mark integrity. A partial unique index on `(classId, startAt)` prevents duplicate non-cancelled sessions within a class. [Model definitions](server/src/models/index.js) · [Database reference](docs/DATABASE.md)
+`Holiday` documents hold academic date ranges and their scope. `AccountSession` documents hold signed-in session IDs with a time-to-live index. The unique student USN and the unique attendance pair `(sessionId, enrollmentId)` protect identity and mark integrity. A partial unique index on `(classId, startAt)` prevents duplicate non-cancelled sessions within a class. [Model definitions](server/src/models/index.js) · [Database reference](docs/DATABASE.md)
 
 The default academic timezone is `Asia/Kolkata`. Day.js handles date conversions. Academic dates use `YYYY-MM-DD`, and start and end instants are stored in UTC. Enrollment start and end dates are inclusive. A mark is tied to an enrollment, so roster changes can preserve eligibility for previously completed sessions. [Date utilities](server/src/utils/dateUtils.js)
 
@@ -176,8 +190,9 @@ Common error responses include `401` for a missing or expired session, `403` for
 | Method and path under `/api/v1`                                  | Purpose                                                       |
 | ---------------------------------------------------------------- | ------------------------------------------------------------- |
 | `GET /health`                                                    | Check database readiness.                                     |
-| `POST /auth/signup`                                              | Create a teacher account.                                     |
-| `POST /auth/login`, `GET /auth/session`, `POST /auth/logout`     | Create, check, and revoke a teacher session.                  |
+| `POST /auth/login`, `GET /auth/session`, `POST /auth/logout` | Create, check, and revoke account sessions. |
+| `POST /admin/accounts`, `PUT /admin/classes/:classId/teachers` | Provision accounts and assign teachers. |
+| `GET /student/overview` | Read the signed-in student’s history and timetable. |
 | `GET /students?attendance=below85`, `GET /rosters`               | List flagged students or reusable rosters.                    |
 | `POST /students/import/preview`, `POST /students/import/confirm` | Parse, validate, and confirm a CSV import.                    |
 | `POST /schedules/preview`, `POST /classes`                       | Generate dated slots and save a class.                        |
@@ -216,7 +231,7 @@ Start with the [React routes](client/src/App.jsx), [Express app](server/src/app.
 | Symptom                                       | What to check                                                                                                                                                                       |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ECONNREFUSED 127.0.0.1:27017`                | Start Docker Desktop and run the MongoDB commands in step 2, or use `npm run db`. Verify that the replica set has a writable primary, then restart the API.                         |
-| `Email or password is incorrect`              | Use the password chosen at sign-up or the generated password from your original setup output.                                                                                       |
+| `Email or password is incorrect`              | Use your current password or ask your admin to reset it. |
 | Login or API writes fail after changing ports | Use the frontend URL shown by Vite, check the API URL and proxy target, and include the frontend origin in `CLIENT_URL`. Restart after editing `.env`.                              |
 | `npm.ps1` cannot be loaded in PowerShell      | Use `npm.cmd` for npm commands.                                                                                                                                                     |
 | Demo class missing                            | Start MongoDB and run `npm run seed` against the same `MONGODB_URI` the API uses. Open **My classes** after signing in.                                                             |

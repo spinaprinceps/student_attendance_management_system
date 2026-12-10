@@ -250,7 +250,7 @@ export default function AttendanceRegister() {
                   <th scope="col">Student</th>
                   {columns.map(({ session }) => (
                     <th key={session._id} scope="col">
-                      <Link to={`/attendance/${session._id}`}>
+                      <Link to={`/teacher/attendance/${session._id}`}>
                         {session.scheduleDate}
                         <br />
                         {sessionTime(session.startAt)}

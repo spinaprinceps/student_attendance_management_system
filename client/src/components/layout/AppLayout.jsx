@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { matchPath, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,24 +18,48 @@ import {
   LogOut,
 } from "lucide-react";
 import { api, errorMessage } from "../../services/api";
-import { clearTeacherSession } from "../../services/teacherSession";
+import { clearAccountSession } from "../../services/accountSession";
+import { Loading } from "../ui/Feedback";
 
-const primaryLinks = [
+const teacherLinks = [
   ["/attendance", "Today", ClipboardCheck],
   ["/classes", "My classes", BookOpen],
   ["/reports", "Reports", FileDown],
 ];
 
-const moreLinks = [
+const teacherMoreLinks = [
   ["/calendar", "Calendar", CalendarDays],
   ["/students", "Students", Users],
   ["/rosters", "Student rosters", Layers],
   ["/analytics", "Analytics", ChartNoAxesCombined],
 ];
 
-export function AppLayout() {
+const portalLinks = {
+  teacher: teacherLinks,
+  admin: [
+    ["", "Class assignments", BookOpen],
+    ["/accounts", "Accounts", CircleUserRound],
+    ["/students", "Student records", Users],
+    ["/calendar", "Calendar", CalendarDays],
+    ["/reports", "Reports", FileDown],
+  ],
+  student: [
+    ["", "My attendance", ClipboardCheck],
+    ["/timetable", "Timetable", CalendarDays],
+  ],
+};
+
+const portalNames = {
+  teacher: "Teacher workspace",
+  admin: "Admin workspace",
+  student: "Student portal",
+};
+
+export function AppLayout({ role }) {
   const client = useQueryClient();
   const { pathname } = useLocation();
+  const base = "/" + role;
+  const moreLinks = role === "teacher" ? teacherMoreLinks : [];
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
   const signOut = useMutation({
@@ -46,22 +70,23 @@ export function AppLayout() {
         if (error.response?.status !== 401) throw error;
       }
     },
-    onSuccess: () => clearTeacherSession(client),
+    onSuccess: () => clearAccountSession(client),
   });
   function toggleTheme() {
     localStorage.setItem("theme", dark ? "light" : "dark");
     setDark(!dark);
   }
   const inMore = moreLinks.some(([path]) =>
-    matchPath({ path, end: false }, pathname),
+    matchPath({ path: base + path, end: false }, pathname),
   );
-  const inSettings = pathname === "/settings";
+  const inSettings = pathname === base + "/settings";
 
   function renderLinks(links) {
     return links.map(([path, label, Icon]) => (
       <NavLink
         className="sidebar-item"
-        to={path}
+        to={base + path}
+        end={!path}
         key={path}
         onClick={() => setOpen(false)}
       >
@@ -78,7 +103,7 @@ export function AppLayout() {
         className={`sidebar ${open ? "is-open" : ""}`}
       >
         <NavLink
-          to="/"
+          to={base}
           end
           className="brand"
           aria-label="Attendance dashboard"
@@ -90,23 +115,25 @@ export function AppLayout() {
           Attendance
         </NavLink>
         <nav aria-label="Main navigation" className="sidebar-nav">
-          {renderLinks(primaryLinks)}
-          <details
-            key={inMore ? pathname : "more"}
-            open={inMore}
-            className="sidebar-disclosure"
-          >
-            <summary className="sidebar-item">
-              <Ellipsis size={18} aria-hidden="true" />
-              More
-              <ChevronDown
-                size={15}
-                className="sidebar-chevron"
-                aria-hidden="true"
-              />
-            </summary>
-            <div className="sidebar-submenu">{renderLinks(moreLinks)}</div>
-          </details>
+          {renderLinks(portalLinks[role])}
+          {moreLinks.length > 0 && (
+            <details
+              key={inMore ? pathname : "more"}
+              open={inMore}
+              className="sidebar-disclosure"
+            >
+              <summary className="sidebar-item">
+                <Ellipsis size={18} aria-hidden="true" />
+                More
+                <ChevronDown
+                  size={15}
+                  className="sidebar-chevron"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="sidebar-submenu">{renderLinks(moreLinks)}</div>
+            </details>
+          )}
         </nav>
         <details
           key={inSettings ? "settings" : "account"}
@@ -152,11 +179,13 @@ export function AppLayout() {
           >
             <Menu />
           </button>
-          <span>Academic workspace</span>
+          <span>{portalNames[role]}</span>
           <span className="muted text-sm">Asia/Kolkata · IST</span>
         </header>
         <main>
-          <Outlet context={{ dark, toggleTheme }} />
+          <Suspense fallback={<Loading />}>
+            <Outlet context={{ dark, toggleTheme }} />
+          </Suspense>
         </main>
       </div>
     </div>

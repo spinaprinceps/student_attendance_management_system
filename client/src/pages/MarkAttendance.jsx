@@ -71,7 +71,7 @@ export function AttendanceForm({ data, onSaved }) {
     <>
       <div className="page-heading">
         <div>
-          <Link to="/attendance" className="muted">
+          <Link to="/teacher/attendance" className="muted">
             ← Daily attendance
           </Link>
           <h1>{subject.subjectName}</h1>

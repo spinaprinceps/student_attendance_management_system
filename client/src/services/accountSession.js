@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { getData } from "./api";
 
-export const teacherSessionKey = ["teacher-session"];
+export const accountSessionKey = ["account-session"];
 
-export function useTeacherSession() {
+export function useAccountSession() {
   return useQuery({
-    queryKey: teacherSessionKey,
+    queryKey: accountSessionKey,
     queryFn: async () => {
       try {
         return await getData("/auth/session");
@@ -18,9 +18,11 @@ export function useTeacherSession() {
   });
 }
 
-export function clearTeacherSession(client) {
-  client.setQueryData(teacherSessionKey, null);
+export async function clearAccountSession(client) {
+  await client.cancelQueries();
+  client.getMutationCache().clear();
+  client.setQueryData(accountSessionKey, null);
   client.removeQueries({
-    predicate: (query) => query.queryKey[0] !== teacherSessionKey[0],
+    predicate: (query) => query.queryKey[0] !== accountSessionKey[0],
   });
 }

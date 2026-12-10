@@ -133,7 +133,7 @@ export default function CreateClass() {
       }),
     onSuccess: (item) => {
       client.invalidateQueries();
-      navigate("/classes/" + item._id);
+      navigate("/teacher/classes/" + item._id);
     },
   });
   const error = {

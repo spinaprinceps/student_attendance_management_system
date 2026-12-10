@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "seed": "npm run seed -w server",
+    "admin:setup": "npm run admin:setup -w server --",
     "teacher:setup": "npm run teacher:setup -w server --",
     "db": "npm run db -w server"
   },

@@ -21,7 +21,7 @@ const marks = (row) => [
   row.compliant === null ? "N/A" : row.compliant ? "Compliant" : "Below 85%",
 ];
 
-async function reportData(type, query) {
+async function reportData(type, query, scope) {
   if (type === "class" || (type === "monthly" && query.classId)) {
     const { subject, sessions, rows } = await classRegister(
       query.classId,
@@ -62,7 +62,7 @@ async function reportData(type, query) {
       sessionColumns: sessions.length,
     };
   }
-  const data = await analytics(query);
+  const data = await analytics(query, scope);
   if (type === "subject")
     return {
       title: "Subject attendance summary",
@@ -212,12 +212,12 @@ function pdfBuffer(report, filterText) {
   });
 }
 
-export async function generateReport(type, query) {
+export async function generateReport(type, query, scope) {
   const format = z
     .enum(["csv", "xlsx", "pdf"])
     .default("csv")
     .parse(query.format);
-  const report = await reportData(type, query);
+  const report = await reportData(type, query, scope);
   const filename =
     report.title.replace(/[^a-z\d]+/gi, "_") + "_" + localDate() + "." + format;
   const filterText = [

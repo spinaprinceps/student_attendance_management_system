@@ -124,7 +124,7 @@ export default function ClassSchedule() {
     <>
       <header className="page-heading">
         <div>
-          <Link className="muted" to={`/classes/${id}/overview`}>
+          <Link className="muted" to={`/teacher/classes/${id}/overview`}>
             ← Class overview
           </Link>
           <h1>Class schedule</h1>
@@ -423,7 +423,10 @@ export default function ClassSchedule() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link className="button secondary" to={"/attendance/" + item._id}>
+              <Link
+                className="button secondary"
+                to={"/teacher/attendance/" + item._id}
+              >
                 Attendance
               </Link>
               {editable && item.status === "scheduled" && (

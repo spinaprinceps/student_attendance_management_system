@@ -23,9 +23,14 @@ import {
 } from "./scheduleService.js";
 import { localDate, localInstant, nextDate } from "../utils/dateUtils.js";
 import { ApiError } from "../utils/ApiError.js";
+import {
+  classScope,
+  requireRoster,
+  studentScope,
+} from "../middleware/workspaceAccess.js";
 
-export async function previewSchedule(input, transaction = null) {
-  const activeClasses = await Class.find({ status: "active" })
+export async function previewSchedule(input, transaction = null, scope = {}) {
+  const activeClasses = await Class.find({ status: "active", ...scope })
     .select("_id")
     .session(transaction)
     .lean();
@@ -64,7 +69,7 @@ const previewSession = z
       });
   });
 
-export async function createClass(input, { classId } = {}) {
+export async function createClass(input, { classId, account } = {}) {
   const info = classInfoSchema.parse(input);
   const schedule = scheduleSchema.parse(input);
   const rosterOptions = z
@@ -77,11 +82,22 @@ export async function createClass(input, { classId } = {}) {
       acknowledgeConflicts: z.boolean().default(false),
     })
     .parse(input);
+  const owner = account?.role === "teacher" ? account._id : undefined;
+  const scope = classScope(account);
+  const directStudents =
+    account &&
+    rosterOptions.studentIds?.length &&
+    !rosterOptions.rosterId &&
+    !rosterOptions.students
+      ? await studentScope(account)
+      : {};
   return mongoose.connection.transaction(async (transaction) => {
     let roster;
     let ids = rosterOptions.studentIds || [];
     if (rosterOptions.rosterId) {
-      roster = await requireRecord(Roster, rosterOptions.rosterId, transaction);
+      roster = account
+        ? await requireRoster(account, rosterOptions.rosterId, transaction)
+        : await requireRecord(Roster, rosterOptions.rosterId, transaction);
       ids = roster.studentIds;
     } else if (rosterOptions.students) {
       ids = [];
@@ -114,9 +130,10 @@ export async function createClass(input, { classId } = {}) {
         "Choose at least one student with unique identifiers",
       );
     if (
-      (await Student.countDocuments({ _id: { $in: ids } }).session(
-        transaction,
-      )) !== ids.length
+      (await Student.countDocuments({
+        _id: { $in: ids },
+        ...directStudents,
+      }).session(transaction)) !== ids.length
     )
       throw new ApiError(422, "Some students do not exist");
     if (!roster)
@@ -127,6 +144,7 @@ export async function createClass(input, { classId } = {}) {
               name:
                 rosterOptions.rosterName || `${info.semester} ${info.section}`,
               studentIds: ids,
+              createdBy: owner,
               department: info.department,
               semester: info.semester,
               section: info.section,
@@ -136,7 +154,11 @@ export async function createClass(input, { classId } = {}) {
           { session: transaction },
         )
       )[0];
-    const preview = await previewSchedule(schedule, transaction);
+    const preview = await previewSchedule(
+      { ...schedule, classId: undefined },
+      transaction,
+      scope,
+    );
     const sessions = rosterOptions.sessions || preview.sessions;
     if (
       schedule.schedulingMode === "target" &&
@@ -160,7 +182,7 @@ export async function createClass(input, { classId } = {}) {
         409,
         "Confirm the holiday override for affected sessions",
       );
-    const active = await Class.find({ status: "active" })
+    const active = await Class.find({ status: "active", ...scope })
       .select("_id")
       .session(transaction);
     const existing = await Session.find({
@@ -177,7 +199,15 @@ export async function createClass(input, { classId } = {}) {
     const { classId: _classId, ...scheduleFields } = schedule;
     const created = (
       await Class.create(
-        [{ _id: classId, ...info, ...scheduleFields, rosterId: roster._id }],
+        [
+          {
+            _id: classId,
+            ...info,
+            ...scheduleFields,
+            rosterId: roster._id,
+            teacherIds: owner ? [owner] : [],
+          },
+        ],
         { session: transaction },
       )
     )[0];
@@ -197,8 +227,8 @@ export async function createClass(input, { classId } = {}) {
   });
 }
 
-export async function listClasses(query) {
-  const filter = {};
+export async function listClasses(query, scope = {}) {
+  const filter = { ...scope };
   if (["active", "archived"].includes(query.status))
     filter.status = query.status;
   for (const key of ["semester", "section", "academicYear"])
@@ -232,7 +262,12 @@ export async function archiveClass(id, input, restore = false) {
   return item.save();
 }
 
-export async function changeEnrollment(classId, input, enrollmentId) {
+export async function changeEnrollment(
+  classId,
+  input,
+  enrollmentId,
+  scope = {},
+) {
   const data = z
     .object({
       studentId: objectId,
@@ -250,7 +285,12 @@ export async function changeEnrollment(classId, input, enrollmentId) {
       { $inc: { enrollmentRevision: 1 } },
       { session: transaction },
     );
-    await requireRecord(Student, data.studentId, transaction);
+    if (
+      !(await Student.exists({ _id: data.studentId, ...scope }).session(
+        transaction,
+      ))
+    )
+      throw new ApiError(404, "Student not found");
     const periods = await Enrollment.find({
       classId,
       studentId: data.studentId,

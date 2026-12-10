@@ -64,7 +64,7 @@ export function StudentForm({ initial = {}, onClose }) {
   );
 }
 
-export default function Students() {
+export default function Students({ base = "/admin" }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("usn");
   const [attendance, setAttendance] = useState("");
@@ -144,7 +144,7 @@ export default function Students() {
                 >
                   <Link
                     className="flex flex-wrap items-center justify-between gap-2"
-                    to={"/students/" + item._id}
+                    to={base + "/students/" + item._id}
                   >
                     <div>
                       <strong>{item.name}</strong>
@@ -193,7 +193,7 @@ export default function Students() {
   );
 }
 
-export function StudentDetails() {
+export function StudentDetails({ base = "/admin" }) {
   const { id } = useParams();
   const [editing, setEditing] = useState(false);
   const record = useQuery({
@@ -213,7 +213,7 @@ export function StudentDetails() {
     <>
       <header className="page-heading">
         <div>
-          <Link className="muted" to="/students">
+          <Link className="muted" to={base + "/students"}>
             ← Students
           </Link>
           <h1>{student.name}</h1>

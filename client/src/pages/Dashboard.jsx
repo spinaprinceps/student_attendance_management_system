@@ -54,7 +54,7 @@ export default function Dashboard() {
             Review attendance and see what needs your attention.
           </p>
         </div>
-        <Link className="button" to="/classes/new">
+        <Link className="button" to="/teacher/classes/new">
           <Plus size={16} />
           Create class
         </Link>
@@ -83,19 +83,19 @@ export default function Dashboard() {
             </section>
             <section className="panel space-y-3">
               <h2>Attention required</h2>
-              <Link className="block" to="/attendance">
+              <Link className="block" to="/teacher/attendance">
                 {data.overdue.length} overdue attendance submissions
               </Link>
-              <Link className="block" to="/analytics">
+              <Link className="block" to="/teacher/analytics">
                 {data.shortages.length} students below 85%
               </Link>
-              <Link className="block" to="/calendar">
+              <Link className="block" to="/teacher/calendar">
                 {data.holidays.length} calendar events in the next 30 days
               </Link>
-              <Link className="block" to="/calendar">
+              <Link className="block" to="/teacher/calendar">
                 {data.conflicts.length} scheduling conflicts in the next 30 days
               </Link>
-              <Link className="block" to="/classes">
+              <Link className="block" to="/teacher/classes">
                 {
                   data.classStats.filter(
                     (item) => item.remaining > 0 && item.remaining <= 3,
@@ -117,7 +117,7 @@ export default function Dashboard() {
                 {data.classStats.map((item) => (
                   <Link
                     className="panel block"
-                    to={"/classes/" + item._id}
+                    to={"/teacher/classes/" + item._id}
                     key={item._id}
                   >
                     <h2>{item.subjectName}</h2>

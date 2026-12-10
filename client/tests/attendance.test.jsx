@@ -99,5 +99,5 @@ it("offers independent attendance actions for separate periods on the same day",
     screen
       .getAllByRole("link", { name: "Mark attendance" })
       .map((item) => item.getAttribute("href")),
-  ).toEqual(["/attendance/period1", "/attendance/period2"]);
+  ).toEqual(["/teacher/attendance/period1", "/teacher/attendance/period2"]);
 });

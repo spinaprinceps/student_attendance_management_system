@@ -4,11 +4,21 @@ import * as classes from "../services/classService.js";
 import * as attendance from "../services/attendanceService.js";
 import { respond } from "./studentController.js";
 import { classRegister } from "../services/registerService.js";
+import {
+  classScope,
+  requireClass,
+  studentScope,
+} from "../middleware/workspaceAccess.js";
 
 export const list = async (req, res) =>
-  respond(res, await classes.listClasses(req.query));
+  respond(res, await classes.listClasses(req.query, classScope(req.account)));
 export const create = async (req, res) =>
-  respond(res, await classes.createClass(req.body), "Class created", 201);
+  respond(
+    res,
+    await classes.createClass(req.body, { account: req.account }),
+    "Class created",
+    201,
+  );
 export const read = async (req, res) =>
   respond(res, await requireRecord(Class, req.params.classId));
 export const update = async (req, res) =>
@@ -17,8 +27,13 @@ export const archive = async (req, res) =>
   respond(res, await classes.archiveClass(req.params.classId, req.body));
 export const restore = async (req, res) =>
   respond(res, await classes.archiveClass(req.params.classId, req.body, true));
-export const preview = async (req, res) =>
-  respond(res, await classes.previewSchedule(req.body));
+export const preview = async (req, res) => {
+  if (req.body?.classId) await requireClass(req.account, req.body.classId);
+  respond(
+    res,
+    await classes.previewSchedule(req.body, null, classScope(req.account)),
+  );
+};
 export const enroll = async (req, res) =>
   respond(
     res,
@@ -26,6 +41,7 @@ export const enroll = async (req, res) =>
       req.params.classId,
       req.body,
       req.params.enrollmentId,
+      await studentScope(req.account),
     ),
   );
 export const syncRoster = async (req, res) =>

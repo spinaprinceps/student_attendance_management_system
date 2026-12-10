@@ -55,7 +55,7 @@ export default function ClassStudents() {
     <>
       <header className="page-heading">
         <div>
-          <Link className="muted" to={`/classes/${id}/overview`}>
+          <Link className="muted" to={`/teacher/classes/${id}/overview`}>
             ← Class overview
           </Link>
           <h1>Class students</h1>
@@ -180,7 +180,7 @@ export default function ClassStudents() {
               key={item._id}
             >
               <div>
-                <Link to={"/students/" + item.studentId._id}>
+                <Link to={"/teacher/students/" + item.studentId._id}>
                   <strong>{item.studentId.name}</strong>
                 </Link>
                 <p className="muted">

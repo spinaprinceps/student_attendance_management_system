@@ -6,19 +6,19 @@ import { getData, writeData } from "../services/api";
 import { academicTime, sessionTime, today } from "../utils/dates";
 import { ErrorState, Loading } from "../components/ui/Feedback";
 
-function newHoliday() {
+function newHoliday(isAdmin) {
   return {
     name: "",
     reason: "",
     startDate: today(),
     endDate: today(),
     type: "holiday",
-    scope: "institution",
+    scope: isAdmin ? "institution" : "classes",
     classIds: [],
   };
 }
 
-export default function Calendar() {
+export default function Calendar({ isAdmin = false }) {
   const [mode, setMode] = useState("month");
   const [anchor, setAnchor] = useState(today);
   const [filter, setFilter] = useState({});
@@ -85,7 +85,7 @@ export default function Calendar() {
             Review class sessions, holidays, and examinations.
           </p>
         </div>
-        <button className="button" onClick={() => edit(newHoliday())}>
+        <button className="button" onClick={() => edit(newHoliday(isAdmin))}>
           <Plus size={16} />
           Add calendar event
         </button>
@@ -130,16 +130,18 @@ export default function Calendar() {
                   <option value="examination">Examination</option>
                 </select>
               </label>
-              <label className="field">
-                Applies to
-                <select
-                  value={holiday.scope}
-                  onChange={(event) => field("scope", event.target.value)}
-                >
-                  <option value="institution">All classes</option>
-                  <option value="classes">Selected classes</option>
-                </select>
-              </label>
+              {isAdmin && (
+                <label className="field">
+                  Applies to
+                  <select
+                    value={holiday.scope}
+                    onChange={(event) => field("scope", event.target.value)}
+                  >
+                    <option value="institution">All classes</option>
+                    <option value="classes">Selected classes</option>
+                  </select>
+                </label>
+              )}
               {holiday.scope === "classes" && (
                 <label className="field">
                   Classes
@@ -330,35 +332,55 @@ export default function Calendar() {
                           item.scope === "institution" ||
                           item.classIds.includes(filter.classId)),
                     )
-                    .map((item) => (
-                      <button
-                        onClick={() => edit(item)}
-                        className="mb-1 block w-full rounded bg-amber-100 p-1 text-left text-xs text-amber-950"
-                        key={item._id}
-                      >
-                        {item.name} · {item.type}
-                      </button>
-                    ))}
+                    .map((item) => {
+                      const style =
+                        "mb-1 block w-full rounded bg-amber-100 p-1 text-left text-xs text-amber-950";
+                      const label = item.name + " · " + item.type;
+                      return isAdmin || item.canEdit ? (
+                        <button
+                          onClick={() => edit(item)}
+                          className={style}
+                          key={item._id}
+                        >
+                          {label}
+                        </button>
+                      ) : (
+                        <div className={style} key={item._id}>
+                          {label}
+                        </div>
+                      );
+                    })}
                   {query.data.sessions
                     .filter((item) => item.scheduleDate === key)
-                    .map((item) => (
-                      <Link
-                        to={
-                          item.status === "scheduled"
-                            ? "/classes/" +
-                              item.classId +
-                              "/schedule?session=" +
-                              item._id
-                            : "/attendance/" + item._id
-                        }
-                        className="mb-1 block border-l-2 p-1 text-xs"
-                        style={{ borderColor: item.subject.color }}
-                        key={item._id}
-                      >
-                        {sessionTime(item.startAt)} {item.subject.subjectName} ·{" "}
-                        {item.status}
-                      </Link>
-                    ))}
+                    .map((item) =>
+                      isAdmin ? (
+                        <div
+                          className="mb-1 block border-l-2 p-1 text-xs"
+                          style={{ borderColor: item.subject.color }}
+                          key={item._id}
+                        >
+                          {sessionTime(item.startAt)} {item.subject.subjectName}{" "}
+                          · {item.status}
+                        </div>
+                      ) : (
+                        <Link
+                          to={
+                            item.status === "scheduled"
+                              ? "/teacher/classes/" +
+                                item.classId +
+                                "/schedule?session=" +
+                                item._id
+                              : "/teacher/attendance/" + item._id
+                          }
+                          className="mb-1 block border-l-2 p-1 text-xs"
+                          style={{ borderColor: item.subject.color }}
+                          key={item._id}
+                        >
+                          {sessionTime(item.startAt)} {item.subject.subjectName}{" "}
+                          · {item.status}
+                        </Link>
+                      ),
+                    )}
                 </div>
               );
             })}

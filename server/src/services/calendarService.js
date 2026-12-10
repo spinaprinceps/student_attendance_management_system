@@ -97,7 +97,7 @@ export async function saveHoliday(input, id) {
   });
 }
 
-export async function holidaysBetween(query = {}) {
+export async function holidaysBetween(query = {}, classIds) {
   const { from, to } = z
     .object({ from: dateOnly.optional(), to: dateOnly.optional() })
     .parse(query);
@@ -105,13 +105,24 @@ export async function holidaysBetween(query = {}) {
   const filter = {};
   if (from) filter.endDate = { $gte: from };
   if (to) filter.startDate = { $lte: to };
-  return Holiday.find(filter).sort({ startDate: 1 }).lean();
+  if (classIds)
+    filter.$or = [{ scope: "institution" }, { classIds: { $in: classIds } }];
+  const holidays = await Holiday.find(filter).sort({ startDate: 1 }).lean();
+  if (!classIds) return holidays;
+  const visible = new Set(classIds.map(String));
+  return holidays.map((holiday) => ({
+    ...holiday,
+    classIds: holiday.classIds.filter((id) => visible.has(String(id))),
+    canEdit:
+      holiday.scope === "classes" &&
+      holiday.classIds.every((id) => visible.has(String(id))),
+  }));
 }
 
-export async function calendar(query) {
+export async function calendar(query, scope, classIds) {
   const [sessions, holidays] = await Promise.all([
-    listSessions(query),
-    holidaysBetween(query),
+    listSessions(query, scope),
+    holidaysBetween(query, classIds),
   ]);
   return { sessions, holidays };
 }
